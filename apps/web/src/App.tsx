@@ -59,7 +59,7 @@ const pricingPlans: PricingPlan[] = [
     price: "197",
     audience: "Para o pequeno negócio que quer constância.",
     description:
-      "Toda segunda, a semana pronta: posts e Reels com a sua cara. Você aprova e a MODO publica.",
+      "Toda segunda, a semana pronta: posts e Reels com a sua cara. Você aprova no celular.",
     limits: [
       "1 marca",
       "Plano semanal",
@@ -90,66 +90,58 @@ const pricingPlans: PricingPlan[] = [
   },
 ];
 
-const startingPoints = [
-  [
-    "Vendo serviços",
-    "A MODO transforma conhecimento, casos e dúvidas em autoridade, campanhas e oportunidades.",
-  ],
-  [
-    "Vendo produtos",
-    "A MODO organiza oferta, conteúdo, benefícios, provas e caminhos para gerar demanda.",
-  ],
-  [
-    "Quero conseguir mais clientes",
-    "A MODO conecta conteúdo, campanhas, páginas e leads em um fluxo de crescimento.",
-  ],
-  [
-    "Não sei como começar",
-    "A MODO escolhe o primeiro movimento e entrega opções prontas para você aprovar.",
-  ],
-];
-
-const valuePillars = [
+const weeklyDeliveries = [
   [
     "01",
-    "Entende o negócio",
-    "Analisa sua marca, oferta, objetivo e contexto para definir onde começar — sem exigir prompts de marketing.",
+    "O plano da semana",
+    "Toda segunda, o que postar, em que dia e por quê — escolhido a partir do seu objetivo e do que funcionou antes.",
   ],
   [
     "02",
-    "Cria e publica",
-    "Produz posts, carrosséis, stories, roteiros, vídeos curtos e peças para os canais certos.",
+    "Posts e carrosséis prontos",
+    "Texto, imagem e legenda escritos para o seu público, no jeito de falar da sua marca. Nada de modelo genérico.",
   ],
   [
     "03",
-    "Gera demanda",
-    "Estrutura campanhas, público, mensagem, landing page e tracking para transformar atenção em oportunidade.",
+    "Reels sem aparecer em vídeo",
+    "Roteiro, cenas, narração em português e legendas. Sai um MP4 vertical pronto para postar.",
   ],
   [
     "04",
-    "Ajuda a prospectar",
-    "Organiza campanhas de prospecção, encontra leads e prepara abordagens para revisão antes do contato.",
+    "Ajustes em uma frase",
+    "“Deixa mais curto”, “fala do preço”. Você pede como pediria a uma pessoa e a peça volta revisada.",
   ],
   [
     "05",
-    "Organiza a operação",
-    "Mostra o que aprovar, publicar, acompanhar e melhorar, com próximos passos claros.",
+    "Memória da marca",
+    "Público, oferta, tom e histórico ficam guardados. Você não explica o seu negócio de novo a cada post.",
   ],
   [
     "06",
-    "Aprende com resultado",
-    "Usa desempenho, leads, conversões e feedback para melhorar o próximo ciclo de crescimento.",
+    "O que funcionou",
+    "Com a conta conectada, a MODO lê o desempenho de cada post e usa isso na semana seguinte.",
   ],
 ];
 
-const sourceOptions = [
-  "Um link",
-  "Um tema",
-  "Um texto",
-  "Uma transcrição",
-  "Uma ideia por voz",
-  "Nada — preciso de ideias",
+const audiences = [
+  [
+    "Saúde e estética",
+    "Clínicas, dentistas, nutricionistas, psicólogos e fisioterapeutas, que vendem confiança antes de vender consulta.",
+  ],
+  [
+    "Beleza e bem-estar",
+    "Salões, barbearias, estúdios e esteticistas que precisam aparecer toda semana, não só quando sobra tempo.",
+  ],
+  [
+    "Advocacia e contabilidade",
+    "Escritórios que querem mostrar conhecimento com constância, sem parecer propaganda.",
+  ],
+  [
+    "Escolas e cursos",
+    "Escolas, cursos livres e professores que vendem confiança antes de vender matrícula.",
+  ],
 ];
+
 const Logo = () => <img className="logo" src="/logo.svg" alt="MODO" />;
 
 export default function App() {
@@ -230,21 +222,18 @@ export default function App() {
           <Logo />
         </a>
         <nav className="nav">
-          <a href="/app/video-lab" target="_blank" rel="noopener noreferrer">
-            Criar vídeo
-          </a>
           <a href="#como-funciona">Como funciona</a>
-          <a href="#entregas">O que a MODO faz</a>
-          <a href="#crescimento">Crescimento</a>
-          <a href="#teste">Teste grátis</a>
+          <a href="#entregas">O que você recebe</a>
+          <a href="#para-quem">Para quem</a>
           <a href="#planos">Planos</a>
+          <a href="/agency">Para agências</a>
         </nav>
         <div className="header-actions">
           <a className="header-login" href="/app">
             Entrar
           </a>
           <a className="button button-small button-primary" href="/app">
-            Começar grátis
+            Testar grátis
           </a>
         </div>
       </header>
@@ -253,81 +242,58 @@ export default function App() {
         <section className="fishing-hero container">
           <div className="fishing-hero-copy">
             <div className="eyebrow">
-              <span /> Marketing e crescimento, do plano ao cliente
+              <span /> Para quem vende serviço e faz o próprio marketing
             </div>
             <h1>
-              Você cuida do seu negócio. <strong>A MODO ajuda a fazer ele crescer.</strong>
+              Sua semana de marketing <strong>pronta em 15 minutos.</strong>
             </h1>
             <p>
-              Uma operação de marketing com IA que entende sua marca, cria conteúdo, estrutura
-              campanhas, ajuda a prospectar, organiza páginas e leads e aprende com os resultados —
-              sem obrigar você a virar especialista em marketing.
+              A MODO aprende como a sua marca fala, planeja a semana e cria posts, carrosséis e
+              Reels com a sua cara. Você revisa, aprova e publica.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="/app">
-                Testar grátis por 7 dias <span>↗</span>
+              <a className="button button-primary" href="#diagnostico">
+                Analisar minha marca grátis <span>↓</span>
               </a>
-              <a
-                className="text-link"
-                href="/app/video-lab"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Criar vídeo MP4 no Video Lab ↗
-              </a>
-              <a className="text-link" href="#diagnostico">
-                Analisar minha marca primeiro ↓
+              <a className="text-link" href="/app">
+                Testar 7 dias grátis ↗
               </a>
             </div>
             <div className="hero-proof">
               <span>Sem cartão</span>
-              <span>3 créditos incluídos</span>
-              <span>Você aprova antes de publicar</span>
+              <span>Em português</span>
+              <span>Nada sai sem a sua aprovação</span>
             </div>
           </div>
-          <div className="fishing-transformation" aria-label="Exemplo do fluxo MODO">
+          <div
+            className="fishing-transformation"
+            aria-label="Exemplo de semana preparada pela MODO"
+          >
             <div className="fishing-input-card">
-              <small>VOCÊ CONTA</small>
-              <strong>“Tenho R$ 1.500 e quero conseguir mais clientes.”</strong>
+              <small>VOCÊ CONTA UMA VEZ</small>
+              <strong>
+                “Clínica de estética. Atendo mulheres de 30 a 50 anos. Tom acolhedor.”
+              </strong>
             </div>
             <div className="fishing-arrow">↓</div>
             <div className="fishing-output-card">
               <div>
-                <span>ESTRATÉGIA</span>
-                <strong>Público + oferta + canais</strong>
-                <small>Direção preparada</small>
+                <span>SEGUNDA</span>
+                <strong>Carrossel: 3 sinais de que sua pele pede hidratação</strong>
+                <small>Pronto para revisar</small>
               </div>
               <div>
-                <span>EXECUÇÃO</span>
-                <strong>Conteúdo + campanha + landing</strong>
-                <small>Prontos para revisar</small>
+                <span>QUARTA</span>
+                <strong>Post: o que acontece na primeira consulta</strong>
+                <small>Pronto para revisar</small>
               </div>
               <div>
-                <span>RESULTADO</span>
-                <strong>Leads + conversões + aprendizado</strong>
-                <small>Próximo ciclo mais inteligente</small>
+                <span>SEXTA</span>
+                <strong>Reel de 30 s com narração e legenda</strong>
+                <small>MP4 pronto</small>
               </div>
             </div>
-            <p>Você não recebe um painel vazio. Recebe o próximo passo para gerar demanda.</p>
-          </div>
-        </section>
-
-        <section className="fishing-audience container">
-          <div className="fishing-section-heading">
-            <div className="section-kicker">DA PRESENÇA AO CRESCIMENTO</div>
-            <h2>
-              Uma operação prática entre <strong>fazer tudo sozinho</strong> e montar um time
-              inteiro de marketing.
-            </h2>
-          </div>
-          <div className="fishing-audience-grid">
-            {startingPoints.map(([title, copy]) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-                <a href="#diagnostico">Ver meu ponto de partida →</a>
-              </article>
-            ))}
+            <p>Exemplo de semana. A sua sai do seu negócio, do seu público e do seu tom.</p>
           </div>
         </section>
 
@@ -338,7 +304,7 @@ export default function App() {
                 <span>✓</span>
                 <div>
                   <strong>Seu diagnóstico está pronto.</strong>
-                  <p>Encontramos um ponto específico e uma campanha inicial.</p>
+                  <p>Encontramos o ponto mais forte da sua marca e as primeiras ideias.</p>
                 </div>
               </div>
               <button
@@ -352,24 +318,24 @@ export default function App() {
           )}
           <div className="container diagnostic-grid">
             <div className="diagnostic-intro">
-              <div className="section-kicker">MODO SCAN</div>
+              <div className="section-kicker">MODO SCAN · GRÁTIS</div>
               <h2>
-                Descubra onde sua marca pode <strong>gerar mais demanda.</strong>
+                Veja em 1 minuto <strong>o que a MODO faria pela sua marca.</strong>
               </h2>
               <p>
-                Informe seu site. A MODO lê a página, identifica uma oportunidade concreta e propõe
-                um primeiro movimento antes de pedir qualquer contato.
+                Cole o endereço do seu site e escolha o seu segmento. A MODO lê a página e mostra
+                por onde começar, antes de pedir qualquer contato.
               </p>
               <ul className="check-list">
-                <li>Leitura real do conteúdo público</li>
-                <li>Descoberta e consequência comercial</li>
-                <li>Primeiro movimento recomendado</li>
-                <li>Uma campanha inicial liberada</li>
+                <li>Leitura real do seu site</li>
+                <li>O ponto mais forte da sua marca</li>
+                <li>O primeiro movimento recomendado</li>
+                <li>Ideias de conteúdo para começar</li>
               </ul>
             </div>
             <form className="diagnostic-form" onSubmit={handleDiagnostic}>
               <label>
-                Site, loja ou página profissional
+                Site ou página profissional
                 <input
                   type="text"
                   inputMode="url"
@@ -389,7 +355,7 @@ export default function App() {
                 />
               </label>
               <fieldset>
-                <legend>O que você quer divulgar?</legend>
+                <legend>Qual é o seu segmento?</legend>
                 <div className="niche-grid">
                   {(Object.keys(nicheLabels) as Niche[]).map((key) => (
                     <button
@@ -412,12 +378,10 @@ export default function App() {
                   ? "Lendo sua marca..."
                   : result
                     ? "Analisar novamente"
-                    : "Encontrar minha oportunidade"}{" "}
+                    : "Analisar minha marca"}{" "}
                 <span>↗</span>
               </button>
-              <small className="form-note">
-                Grátis. Nenhuma publicação ou investimento em mídia é feito sem sua aprovação.
-              </small>
+              <small className="form-note">Grátis e sem cadastro. Nada é publicado.</small>
               {error && (
                 <div className="form-error">
                   <strong>Não conseguimos exibir a análise.</strong>
@@ -440,8 +404,8 @@ export default function App() {
                 <div className="section-kicker">ANÁLISE EM ANDAMENTO</div>
                 <h2>{stageCopy[job.stage]}</h2>
                 <p>
-                  A MODO está procurando uma descoberta específica — não uma frase que serviria para
-                  qualquer empresa.
+                  A MODO está procurando o que é específico da sua marca — não uma frase que
+                  serviria para qualquer empresa.
                 </p>
                 <div className="large-progress">
                   <span style={{ width: `${job.progress}%` }} />
@@ -454,33 +418,34 @@ export default function App() {
 
         <section className="how-section fishing-how container" id="como-funciona">
           <div className="fishing-section-heading centered">
-            <div className="section-kicker">DO NEGÓCIO AO APRENDIZADO</div>
+            <div className="section-kicker">COMO FUNCIONA</div>
             <h2>
-              Um ciclo contínuo. <strong>Sem montar o quebra-cabeça sozinho.</strong>
+              Você conta sobre a marca uma vez. <strong>Toda semana, o resto chega pronto.</strong>
             </h2>
           </div>
           <div className="fishing-flow-grid">
             <article>
               <span>01</span>
-              <h3>Conte o objetivo</h3>
-              <p>A MODO entende negócio, oferta, público e o resultado que você quer buscar.</p>
+              <h3>Conte sobre a sua marca</h3>
+              <p>Negócio, público, oferta e tom, uma vez só. Leva uns 10 minutos.</p>
             </article>
             <article>
               <span>02</span>
-              <h3>A MODO planeja e cria</h3>
-              <p>Define canais, conteúdo, campanha, abordagem e página conforme o objetivo.</p>
+              <h3>Receba a semana pronta</h3>
+              <p>O que postar, por quê e as peças feitas: posts, carrosséis e Reels.</p>
             </article>
             <article>
               <span>03</span>
-              <h3>Você revisa e aprova</h3>
-              <p>
-                Conexões oficiais e guardrails mantêm contas, orçamento e decisões sob seu controle.
-              </p>
+              <h3>Revise e aprove no celular</h3>
+              <p>Peça ajustes em uma frase. Nada sai sem a sua aprovação.</p>
             </article>
             <article>
               <span>04</span>
-              <h3>A MODO aprende</h3>
-              <p>Leads, conversões e desempenho alimentam o próximo ciclo de marketing.</p>
+              <h3>Publique</h3>
+              <p>
+                Baixe as imagens, copie a legenda e poste em 1 minuto. A publicação direta no
+                Instagram e no Facebook está em liberação pela Meta.
+              </p>
             </article>
           </div>
         </section>
@@ -488,17 +453,17 @@ export default function App() {
         <section className="fishing-deliveries" id="entregas">
           <div className="container">
             <div className="fishing-section-heading">
-              <div className="section-kicker">UMA OPERAÇÃO, NÃO UMA CAIXA DE FERRAMENTAS</div>
+              <div className="section-kicker">O QUE VOCÊ RECEBE</div>
               <h2>
-                A MODO conecta <strong>criação, demanda e aprendizado.</strong>
+                Não é um painel vazio. <strong>É a semana feita.</strong>
               </h2>
               <p>
-                Os módulos trabalham por trás. Você enxerga decisões, entregas, aprovações e
-                próximos passos.
+                Você não precisa saber marketing, escrever prompt nem montar calendário. A MODO
+                decide, cria e você aprova.
               </p>
             </div>
             <div className="fishing-value-grid">
-              {valuePillars.map(([number, title, copy]) => (
+              {weeklyDeliveries.map(([number, title, copy]) => (
                 <article key={number}>
                   <span>{number}</span>
                   <div>
@@ -511,63 +476,55 @@ export default function App() {
           </div>
         </section>
 
-        <section className="fishing-sources container">
-          <div>
-            <div className="section-kicker">COMECE COM O QUE JÁ TEM</div>
+        <section className="fishing-audience container" id="para-quem">
+          <div className="fishing-section-heading">
+            <div className="section-kicker">PARA QUEM</div>
             <h2>
-              Qualquer matéria-prima pode virar <strong>uma ação de crescimento.</strong>
+              Feito para quem vende serviço <strong>e faz o próprio marketing.</strong>
             </h2>
-            <p>
-              A MODO organiza o que está solto e transforma em conteúdo, campanha, página ou
-              abordagem.
-            </p>
           </div>
-          <div className="fishing-source-grid">
-            {sourceOptions.map((option) => (
-              <div key={option}>
-                <span>+</span>
-                <strong>{option}</strong>
-              </div>
+          <div className="fishing-audience-grid">
+            {audiences.map(([title, copy]) => (
+              <article key={title}>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+                <a href="#diagnostico">Ver o que a MODO faria pela minha marca →</a>
+              </article>
             ))}
           </div>
         </section>
 
-        <section className="fishing-channels" id="crescimento">
+        <section className="fishing-channels">
           <div className="container fishing-channels-grid">
             <div>
-              <div className="section-kicker light">CADA CANAL COM UMA FUNÇÃO</div>
+              <div className="section-kicker light">POR QUE NÃO SÓ O CHATGPT</div>
               <h2>
-                Conteúdo para atrair. Prospecção para abrir portas.{" "}
-                <strong>Campanhas para gerar demanda.</strong>
+                Uma IA genérica escreve um post. <strong>A MODO cuida da sua semana.</strong>
               </h2>
               <p>
-                A MODO coordena mensagem e objetivo entre canais. Onde há integração oficial e
-                autorização, conecta a operação; onde não há, prepara a execução para revisão.
+                No ChatGPT, você explica o negócio toda vez, decide o que pedir e monta o calendário
+                sozinho. A MODO guarda a sua marca, decide o próximo movimento e aprende com o que
+                funcionou.
               </p>
               <div className="fishing-channel-tags">
-                <span>Instagram</span>
-                <span>Facebook</span>
-                <span>LinkedIn</span>
-                <span>WhatsApp</span>
-                <span>Google Ads</span>
-                <span>Meta Ads</span>
-                <span>Landing Pages</span>
-                <span>Prospecção</span>
+                <span>Lembra da sua marca</span>
+                <span>Sem escrever prompt</span>
+                <span>Calendário pronto</span>
+                <span>Aprovação no celular</span>
+                <span>Reels com narração</span>
               </div>
             </div>
             <aside>
-              <small>O CICLO MODO</small>
-              <h3>Da atenção ao aprendizado:</h3>
+              <small>CUIDA DE VÁRIAS MARCAS?</small>
+              <h3>Social medias e agências pequenas:</h3>
               <ul>
-                <li>Atrair com conteúdo e campanhas</li>
-                <li>Identificar e organizar oportunidades</li>
-                <li>Prospectar com abordagem preparada</li>
-                <li>Converter em landing pages e conversas</li>
-                <li>Medir leads, conversões e desempenho</li>
-                <li>Aprender e melhorar o próximo ciclo</li>
+                <li>5 marcas na mesma conta</li>
+                <li>Briefing de cada cliente guardado</li>
+                <li>Aprovação do cliente por link</li>
+                <li>Vários usuários no time</li>
               </ul>
-              <a className="button button-green" href="/app">
-                Começar meu ciclo de crescimento
+              <a className="button button-green" href="/agency">
+                Conhecer o plano Agência
               </a>
             </aside>
           </div>
@@ -575,15 +532,15 @@ export default function App() {
 
         <section className="fishing-trial container" id="teste">
           <div className="fishing-trial-copy">
-            <div className="section-kicker">DESAFIO MODO</div>
-            <h2>Sete dias para transformar intenção em movimento.</h2>
+            <div className="section-kicker">TESTE GRÁTIS</div>
+            <h2>Sete dias para ver a sua primeira semana pronta.</h2>
             <p>
-              O teste é guiado. Você explica o que vende e o que quer alcançar; a MODO mostra um
-              caminho prático para começar — sem uma plataforma vazia para explorar sozinho.
+              O teste é guiado: você conta sobre a marca, a MODO cria as primeiras peças e você
+              decide se quer continuar.
             </p>
             <div className="fishing-trial-badges">
               <span>7 dias</span>
-              <span>3 créditos</span>
+              <span>3 peças</span>
               <span>1 marca</span>
               <span>Sem cartão</span>
               <span>Sem marca-d’água</span>
@@ -595,16 +552,16 @@ export default function App() {
           <div className="fishing-trial-plan">
             <strong>O que dá para fazer no teste</strong>
             <div>
-              <span>Diagnóstico</span>
-              <p>Entender uma oportunidade real da sua marca</p>
+              <span>Marca</span>
+              <p>Guardar o seu negócio, público e tom</p>
             </div>
             <div>
               <span>Criação</span>
-              <p>Produzir suas primeiras peças e campanha</p>
+              <p>Receber as suas primeiras peças prontas</p>
             </div>
             <div>
-              <span>Incluído</span>
-              <p>Onboarding, direção, revisão e próximos passos</p>
+              <span>Revisão</span>
+              <p>Pedir ajustes e baixar o que aprovar</p>
             </div>
           </div>
         </section>
@@ -612,12 +569,9 @@ export default function App() {
         <section className="pricing-section fishing-pricing" id="planos">
           <div className="container">
             <div className="pricing-heading">
-              <div className="section-kicker">DEPOIS DO TESTE</div>
-              <h2>Escolha o ritmo — não um pacote de ferramentas.</h2>
-              <p>
-                Comece pequeno e avance quando marketing começar a gerar rotina, conversas e
-                oportunidades.
-              </p>
+              <div className="section-kicker">PLANOS</div>
+              <h2>Escolha o seu ritmo de publicação.</h2>
+              <p>Todos os planos incluem o plano semanal, a memória da marca e a revisão.</p>
             </div>
             <div className="pricing-grid fishing-pricing-grid">
               {pricingPlans.map((plan) => (
@@ -659,56 +613,50 @@ export default function App() {
               ))}
             </div>
             <p className="fishing-business-note">
-              Precisa de mais? Reel extra por R$ 19. Os extras são contratados com o nosso time pelo
-              contato da MODO.
+              Publicação direta no Instagram e no Facebook em liberação pela Meta. Até lá, você
+              baixa as peças e posta em 1 minuto. Reel extra por R$ 19, contratado com o nosso time.
             </p>
           </div>
         </section>
 
         <section className="fishing-faq container">
           <div className="fishing-section-heading">
-            <div className="section-kicker">DÚVIDAS DE QUEM ESTÁ COMEÇANDO</div>
+            <div className="section-kicker">DÚVIDAS</div>
             <h2>Você não precisa chegar pronto.</h2>
           </div>
           <div className="fishing-faq-grid">
             <details>
-              <summary>A MODO é só para criar posts?</summary>
+              <summary>Preciso saber marketing?</summary>
+              <p>Não. A MODO decide o que postar e explica por quê. Você só revisa e aprova.</p>
+            </details>
+            <details>
+              <summary>A MODO publica sozinha?</summary>
               <p>
-                Não. Conteúdo é uma parte do ciclo. A MODO também estrutura demanda, campanhas,
-                páginas, prospecção, leads e aprendizado conforme o objetivo.
+                Nunca sem a sua aprovação. Hoje você baixa as peças e posta em 1 minuto. A
+                publicação direta no Instagram e no Facebook está em liberação pela Meta.
               </p>
             </details>
             <details>
-              <summary>Preciso saber marketing ou tráfego pago?</summary>
+              <summary>Vai ficar com cara de IA?</summary>
               <p>
-                Não. A MODO traduz a operação em decisões e próximos passos claros. Contas e
-                orçamento continuam sob seu controle.
+                A MODO usa o tom, o público, a oferta e o histórico da sua marca em toda peça. Se
+                algo não parecer você, peça o ajuste em uma frase.
               </p>
             </details>
             <details>
-              <summary>A MODO publica ou investe automaticamente?</summary>
+              <summary>Preciso aparecer em vídeo?</summary>
               <p>
-                Não sem autorização. Publicação e mídia usam integrações oficiais quando
-                disponíveis, com revisão, permissões e guardrails antes de ações externas.
-              </p>
-            </details>
-            <details>
-              <summary>Posso usar para LinkedIn?</summary>
-              <p>
-                Sim. A MODO cria conteúdo profissional e também pode apoiar campanhas de prospecção
-                e autoridade.
+                Não. Os Reels podem ser feitos com imagens, legendas e narração em português. Se
+                quiser, troque qualquer cena por uma foto ou vídeo seu.
               </p>
             </details>
             <details>
               <summary>O teste exige cartão?</summary>
-              <p>Não. São sete dias e três créditos para experimentar uma entrega utilizável.</p>
+              <p>Não. São sete dias e três peças para ver o resultado com a sua marca.</p>
             </details>
             <details>
-              <summary>A MODO aprende com meu negócio?</summary>
-              <p>
-                Sim. Contexto, revisões, leads, conversões e desempenho ajudam a melhorar os
-                próximos ciclos.
-              </p>
+              <summary>Posso cancelar quando quiser?</summary>
+              <p>Sim. A assinatura é mensal, sem fidelidade.</p>
             </details>
           </div>
         </section>
@@ -716,12 +664,12 @@ export default function App() {
         <section className="final-cta fishing-final-cta">
           <div className="container">
             <div>
-              <div className="section-kicker light">MARKETING QUE SAI DO PLANO</div>
-              <h2>Da primeira ideia ao próximo cliente, a MODO organiza o caminho.</h2>
-              <p>Comece gratuitamente e receba seu primeiro próximo passo.</p>
+              <div className="section-kicker light">COMECE PELA SUA MARCA</div>
+              <h2>Sua próxima semana de posts pode estar pronta hoje.</h2>
+              <p>Analise sua marca grátis ou teste a MODO por 7 dias, sem cartão.</p>
             </div>
             <a className="button button-green" href="/app">
-              Começar grátis por 7 dias
+              Testar grátis por 7 dias
             </a>
           </div>
         </section>
@@ -729,12 +677,12 @@ export default function App() {
 
       <footer className="footer container fishing-footer">
         <Logo />
-        <p>Marketing e crescimento com IA para transformar direção em execução e aprendizado.</p>
+        <p>A semana de marketing pronta para quem vende serviço e faz o próprio marketing.</p>
         <div>
-          <a href="#diagnostico">Diagnóstico</a>
-          <a href="#entregas">O que a MODO faz</a>
-          <a href="#teste">Teste grátis</a>
+          <a href="#diagnostico">Analisar minha marca</a>
+          <a href="#como-funciona">Como funciona</a>
           <a href="#planos">Planos</a>
+          <a href="/agency">Para agências</a>
         </div>
         <div className="footer-company">
           <strong>Uma solução da Alternative Ventures</strong>

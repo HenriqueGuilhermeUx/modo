@@ -8,6 +8,10 @@ import type {
   CreativeRecommendationKind,
   CreativeChannel,
 } from "@modo/contracts/creative-intelligence";
+import {
+  RegulatedProfessionSchema,
+  type RegulatedProfession,
+} from "@modo/contracts/professional-ethics";
 import { randomUUID } from "node:crypto";
 import pg, { type Pool } from "pg";
 
@@ -30,6 +34,7 @@ interface ProfileRow {
   recurring_questions: string[];
   current_priorities: string[];
   prohibited_topics: string[];
+  regulated_profession?: string | null;
   preferred_channels: CreativeChannel[];
   notes: string;
   updated_at: Date;
@@ -72,6 +77,11 @@ const defaultProfile = (accountId: string, brandId: string): CreativeProfile => 
   updatedAt: new Date().toISOString(),
 });
 
+function parseRegulatedProfession(value: string | null | undefined): RegulatedProfession {
+  const parsed = RegulatedProfessionSchema.safeParse(value || "none");
+  return parsed.success ? parsed.data : "none";
+}
+
 function mapProfile(row: ProfileRow): CreativeProfile {
   return {
     accountId: row.account_id,
@@ -85,6 +95,7 @@ function mapProfile(row: ProfileRow): CreativeProfile {
     recurringQuestions: row.recurring_questions,
     currentPriorities: row.current_priorities,
     prohibitedTopics: row.prohibited_topics,
+    regulatedProfession: parseRegulatedProfession(row.regulated_profession),
     preferredChannels: row.preferred_channels,
     notes: row.notes,
     updatedAt: row.updated_at.toISOString(),
@@ -181,6 +192,9 @@ export class CreativeIntelligenceService {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE modo_creative_profiles
+        ADD COLUMN IF NOT EXISTS regulated_profession TEXT NOT NULL DEFAULT 'none';
+
       CREATE INDEX IF NOT EXISTS modo_creative_recommendations_brand_idx
         ON modo_creative_recommendations(account_id, brand_id, created_at DESC);
 
@@ -230,8 +244,8 @@ export class CreativeIntelligenceService {
         `INSERT INTO modo_creative_profiles(
           account_id,brand_id,people_available,comfortable_on_camera,weekly_minutes_available,
           locations,products_or_services_to_show,proof_available,recurring_questions,
-          current_priorities,prohibited_topics,preferred_channels,notes,updated_at
-        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW())
+          current_priorities,prohibited_topics,preferred_channels,notes,regulated_profession,updated_at
+        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NOW())
         ON CONFLICT(account_id,brand_id) DO UPDATE SET
           people_available=EXCLUDED.people_available,
           comfortable_on_camera=EXCLUDED.comfortable_on_camera,
@@ -244,6 +258,7 @@ export class CreativeIntelligenceService {
           prohibited_topics=EXCLUDED.prohibited_topics,
           preferred_channels=EXCLUDED.preferred_channels,
           notes=EXCLUDED.notes,
+          regulated_profession=EXCLUDED.regulated_profession,
           updated_at=NOW()
         RETURNING *`,
         [
@@ -260,6 +275,7 @@ export class CreativeIntelligenceService {
           next.prohibitedTopics,
           next.preferredChannels,
           next.notes,
+          next.regulatedProfession || "none",
         ],
       );
       return mapProfile(result.rows[0]);

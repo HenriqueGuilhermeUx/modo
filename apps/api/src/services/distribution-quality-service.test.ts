@@ -102,4 +102,97 @@ describe("DistributionQualityService", () => {
     expect(report.publishAllowed).toBe(false);
     expect(report.blockers.join(" ")).toContain("Stories precisam de mídia");
   });
+
+  it("bloqueia promessa de resultado e preço para advocacia (OAB)", () => {
+    const legal: ContentRequest = {
+      ...request,
+      output: request.output
+        ? {
+            ...request.output,
+            caption:
+              "Entenda seus direitos no divórcio consensual. Consulta grátis e 20% de desconto esta semana para quem fechar.",
+          }
+        : null,
+    };
+    const report = service.evaluate(legal, {
+      ...profile,
+      prohibitedTopics: [],
+      regulatedProfession: "advocacia",
+    });
+    expect(report.publishAllowed).toBe(false);
+    expect(report.blockers.join(" ")).toContain("Provimento OAB 205/2021");
+  });
+
+  it("aprova conteúdo jurídico informativo", () => {
+    const legal: ContentRequest = {
+      ...request,
+      output: request.output
+        ? {
+            ...request.output,
+            caption:
+              "Divórcio consensual pode ser feito em cartório quando não há filhos menores. Veja os documentos necessários e os prazos.",
+          }
+        : null,
+    };
+    const report = service.evaluate(legal, {
+      ...profile,
+      prohibitedTopics: [],
+      regulatedProfession: "advocacia",
+    });
+    expect(report.publishAllowed).toBe(true);
+    expect(report.checks.find((item) => item.key === "professional_ethics")?.status).toBe("pass");
+  });
+
+  it("avisa sem bloquear antes e depois na medicina (CFM)", () => {
+    const health: ContentRequest = {
+      ...request,
+      output: request.output
+        ? {
+            ...request.output,
+            caption:
+              "Veja o antes e depois do tratamento de acne e entenda as etapas acompanhadas pela dermatologista.",
+          }
+        : null,
+    };
+    const report = service.evaluate(health, {
+      ...profile,
+      prohibitedTopics: [],
+      regulatedProfession: "medicina",
+    });
+    expect(report.publishAllowed).toBe(true);
+    expect(report.warnings.join(" ")).toContain("CFM 2.336/2023");
+  });
+
+  it("bloqueia garantia de resultado para qualquer profissão de saúde", () => {
+    const health: ContentRequest = {
+      ...request,
+      output: request.output
+        ? {
+            ...request.output,
+            caption: "Resultado garantido em 30 dias com nosso protocolo exclusivo de emagrecimento.",
+          }
+        : null,
+    };
+    const report = service.evaluate(health, {
+      ...profile,
+      prohibitedTopics: [],
+      regulatedProfession: "nutricao",
+    });
+    expect(report.publishAllowed).toBe(false);
+    expect(report.blockers.join(" ")).toContain("promessa ou garantia de resultado");
+  });
+
+  it("não aplica regras de profissão quando a marca não é regulamentada", () => {
+    const retail: ContentRequest = {
+      ...request,
+      output: request.output
+        ? {
+            ...request.output,
+            caption: "Black Friday: 30% de desconto e garantia de 1 ano em toda a loja. Aproveite!",
+          }
+        : null,
+    };
+    const report = service.evaluate(retail, { ...profile, prohibitedTopics: [] });
+    expect(report.checks.some((item) => item.key === "professional_ethics")).toBe(false);
+  });
 });

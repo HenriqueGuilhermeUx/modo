@@ -4,6 +4,10 @@ import type {
   RevenueMapUpsert,
 } from "@modo/contracts/strategy-network";
 import pg, { type Pool, type QueryResultRow } from "pg";
+import {
+  professionalEthicsGuidance,
+  RegulatedProfessionSchema,
+} from "@modo/contracts/professional-ethics";
 
 const { Pool: PgPool } = pg;
 let pool: Pool | undefined;
@@ -67,6 +71,7 @@ export interface CreativeGenerationContext {
     recurringQuestions: string[];
     currentPriorities: string[];
     prohibitedTopics: string[];
+    regulatedProfession: string;
     preferredChannels: string[];
     notes: string;
   } | null;
@@ -126,13 +131,14 @@ export async function loadCreativeGenerationContext(
         recurring_questions: string[];
         current_priorities: string[];
         prohibited_topics: string[];
+        regulated_profession: string | null;
         preferred_channels: string[];
         notes: string;
       }>(
         database,
         `SELECT people_available,comfortable_on_camera,weekly_minutes_available,
       locations,products_or_services_to_show,proof_available,recurring_questions,
-      current_priorities,prohibited_topics,preferred_channels,notes
+      current_priorities,prohibited_topics,regulated_profession,preferred_channels,notes
       FROM modo_creative_profiles WHERE account_id=$1 AND brand_id=$2 LIMIT 1`,
         [accountId, brandId],
         queryContext("creative_profile"),
@@ -198,6 +204,7 @@ export async function loadCreativeGenerationContext(
           recurringQuestions: profile.recurring_questions,
           currentPriorities: profile.current_priorities,
           prohibitedTopics: profile.prohibited_topics,
+          regulatedProfession: profile.regulated_profession || "none",
           preferredChannels: profile.preferred_channels,
           notes: profile.notes,
         }
@@ -322,6 +329,10 @@ export function formatCreativeContext(
     lines.push(`TEMPO SEMANAL DISPONÍVEL: ${memory.weeklyMinutesAvailable} minutos`);
     if (memory.prohibitedTopics.length)
       lines.push(`NÃO ABORDAR: ${memory.prohibitedTopics.join("; ")}`);
+    const ethicsGuidance = professionalEthicsGuidance(
+      RegulatedProfessionSchema.safeParse(memory.regulatedProfession).data,
+    );
+    if (ethicsGuidance) lines.push(ethicsGuidance);
     if (memory.notes) lines.push(`RESTRIÇÕES E CONTEXTO: ${memory.notes}`);
   }
 

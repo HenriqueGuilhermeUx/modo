@@ -5,7 +5,9 @@ import { AuthService } from "../services/auth-service.js";
 import { BillingService } from "../services/billing-service.js";
 
 const { Pool } = pg;
-const REVIEWER_EMAIL = "revisor@trynexa.com.br";
+const REVIEWER_EMAIL = "revisao.meta@trynexa.com.br";
+// O id do usuário precisa ser UUID: a sessão do app valida `user.id` com z.string().uuid().
+const REVIEWER_USER_ID = "00000000-0000-4000-8000-000000000071";
 const REVIEWER_ORGANIZATION_ID = "modo-meta-review-organization";
 const REVIEWER_BRAND_ID = "00000000-0000-4000-8000-000000000070";
 
@@ -63,7 +65,7 @@ async function main() {
          password_hash=EXCLUDED.password_hash,
          password_salt=EXCLUDED.password_salt
        RETURNING id`,
-      ["modo-meta-review-user", "Revisor Meta", REVIEWER_EMAIL, hashPassword(password, salt), salt],
+      [REVIEWER_USER_ID, "Revisor Meta", REVIEWER_EMAIL, hashPassword(password, salt), salt],
     );
     const userId = userResult.rows[0].id;
 

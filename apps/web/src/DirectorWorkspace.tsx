@@ -14,6 +14,10 @@ import {
   saveCreativeProfile,
   setCreativeRecommendationStatus,
 } from "./director-api";
+import {
+  regulatedProfessionLabels,
+  type RegulatedProfession,
+} from "@modo/contracts/professional-ethics";
 
 const channelLabels: Record<CreativeChannel, string> = {
   instagram: "Instagram",
@@ -132,6 +136,7 @@ export default function DirectorWorkspace() {
         recurringQuestions: profile.recurringQuestions,
         currentPriorities: profile.currentPriorities,
         prohibitedTopics: profile.prohibitedTopics,
+        regulatedProfession: profile.regulatedProfession || "none",
         preferredChannels: profile.preferredChannels,
         notes: profile.notes,
       });
@@ -394,6 +399,28 @@ export default function DirectorWorkspace() {
                     />
                   </label>
                 </div>
+
+                <label className="director-profession">
+                  Profissão regulamentada
+                  <select
+                    value={profile.regulatedProfession || "none"}
+                    onChange={(event) =>
+                      patchProfile({
+                        regulatedProfession: event.target.value as RegulatedProfession,
+                      })
+                    }
+                  >
+                    {(Object.keys(regulatedProfessionLabels) as RegulatedProfession[]).map((key) => (
+                      <option key={key} value={key}>
+                        {regulatedProfessionLabels[key]}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    Para advogados e profissionais de saúde, a MODO segue as regras de publicidade do
+                    conselho e bloqueia promessas de resultado antes de publicar.
+                  </small>
+                </label>
 
                 <div className="director-preferences">
                   <label className="director-camera">

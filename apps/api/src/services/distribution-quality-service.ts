@@ -4,6 +4,7 @@ import type {
   DistributionQualityCheck,
   DistributionQualityReport,
 } from "@modo/contracts/distribution-quality";
+import { evaluateProfessionalEthics } from "@modo/contracts/professional-ethics";
 
 function normalize(value: string) {
   return value
@@ -205,6 +206,43 @@ export class DistributionQualityService {
           ),
     );
 
+    if (profile.regulatedProfession && profile.regulatedProfession !== "none") {
+      const ethics = evaluateProfessionalEthics(
+        profile.regulatedProfession,
+        [output?.hook || "", output?.title || "", caption, cta, ...(output?.slides || []).map((slide) => JSON.stringify(slide))].join("\n"),
+      );
+      const blocking = ethics.findings.filter((finding) => finding.severity === "block");
+      const warning = ethics.findings.filter((finding) => finding.severity === "warning");
+      checks.push(
+        blocking.length
+          ? check(
+              "professional_ethics",
+              "Publicidade da profissão",
+              0,
+              10,
+              "block",
+              `Vedado pela ${ethics.source}: ${blocking.map((finding) => finding.message).join("; ")}.`,
+            )
+          : warning.length
+            ? check(
+                "professional_ethics",
+                "Publicidade da profissão",
+                4,
+                10,
+                "warning",
+                `Revise conforme a ${ethics.source}: ${warning.map((finding) => finding.message).join("; ")}.`,
+              )
+            : check(
+                "professional_ethics",
+                "Publicidade da profissão",
+                10,
+                10,
+                "pass",
+                `Nenhum padrão vedado pela ${ethics.source} foi encontrado.`,
+              ),
+      );
+    }
+
     const structureReady = Boolean(output?.hook?.trim() && output?.title?.trim());
     checks.push(
       structureReady
@@ -219,11 +257,12 @@ export class DistributionQualityService {
           ),
     );
 
+    const maxTotal = checks.reduce((total, item) => total + item.maxScore, 0) || 100;
     const score = Math.max(
       0,
       Math.min(
         100,
-        checks.reduce((total, item) => total + item.score, 0),
+        Math.round((checks.reduce((total, item) => total + item.score, 0) * 100) / maxTotal),
       ),
     );
     const blockers = checks.filter((item) => item.status === "block").map((item) => item.message);

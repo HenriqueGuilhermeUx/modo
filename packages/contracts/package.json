@@ -24,7 +24,8 @@
     "./smartbots": {"types": "./src/smartbots.ts", "import": "./dist/smartbots.js"},
     "./intelligence": {"types": "./src/intelligence.ts", "import": "./dist/intelligence.js"},
     "./strategy-network": {"types": "./src/strategy-network.ts", "import": "./dist/strategy-network.js"},
-    "./niche-templates": {"types": "./src/niche-templates.ts", "import": "./dist/niche-templates.js"}
+    "./niche-templates": {"types": "./src/niche-templates.ts", "import": "./dist/niche-templates.js"},
+    "./professional-ethics": {"types": "./src/professional-ethics.ts", "import": "./dist/professional-ethics.js"}
   },
   "files": ["dist"],
   "scripts": {"build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit"},

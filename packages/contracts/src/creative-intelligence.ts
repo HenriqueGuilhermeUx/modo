@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ContentObjectiveSchema } from "./content.js";
+import { RegulatedProfessionSchema } from "./professional-ethics.js";
 
 export const CreativeChannelSchema = z.enum([
   "instagram",
@@ -44,6 +45,8 @@ export const CreativeProfileSchema = z.object({
   recurringQuestions: z.array(z.string().trim().min(2).max(300)).max(30),
   currentPriorities: z.array(z.string().trim().min(2).max(240)).max(15),
   prohibitedTopics: z.array(z.string().trim().min(2).max(240)).max(20),
+  /** Profissão com regras de publicidade (OAB, CFM...). Ausente = não se aplica. */
+  regulatedProfession: RegulatedProfessionSchema.optional(),
   preferredChannels: z.array(CreativeChannelSchema).min(1).max(9),
   notes: z.string().trim().max(3000),
   updatedAt: z.string().datetime(),
@@ -64,6 +67,7 @@ export const CreativeProfileUpsertSchema = CreativeProfileSchema.omit({
     recurringQuestions: true,
     currentPriorities: true,
     prohibitedTopics: true,
+    regulatedProfession: true,
     preferredChannels: true,
     notes: true,
   })

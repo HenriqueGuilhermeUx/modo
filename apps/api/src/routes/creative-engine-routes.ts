@@ -4,6 +4,7 @@ import { AuthError, type AuthService } from "../services/auth-service.js";
 import { CreativeEngineService } from "../services/creative-engine-service.js";
 import { CreativeAssetService } from "../services/creative-asset-service.js";
 import { videoCapabilities, videoRoutingPreview } from "../services/video-model-catalog.js";
+import { professionalEthicsGuidance } from "@modo/contracts/professional-ethics";
 
 const BriefSchema = z.object({
   brandId: z.string().uuid(),
@@ -99,7 +100,10 @@ export async function registerCreativeEngineRoutes(
             ...(profile.currentPriorities || []).map((x: string) => `Prioridade: ${x}`),
             ...(profile.proofAvailable || []).map((x: string) => `Prova disponível: ${x}`),
             ...(profile.prohibitedTopics || []).map((x: string) => `Não abordar: ${x}`),
-          ].join("\n")
+            professionalEthicsGuidance(profile.regulatedProfession) || "",
+          ]
+            .filter(Boolean)
+            .join("\n")
         : "";
       const enrichedInput = brandContext
         ? { ...input, prompt: `${input.prompt}\n\nContexto conhecido da marca:\n${brandContext}` }

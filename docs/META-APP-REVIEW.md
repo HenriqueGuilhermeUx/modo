@@ -113,7 +113,7 @@ A resposta de data deletion retorna `url` e `confirmation_code` conforme o fluxo
 ## 6. Conta fixa de revisão
 
 ```text
-E-mail: revisor@trynexa.com.br
+E-mail: revisao.meta@trynexa.com.br
 Senha: valor configurado em REVIEWER_TEST_PASSWORD
 ```
 
@@ -135,7 +135,7 @@ npm run seed:meta-reviewer --workspace=@modo/api
 
 O seed é idempotente e prepara:
 
-- usuário `revisor@trynexa.com.br`;
+- usuário `revisao.meta@trynexa.com.br`;
 - organização `MODO · Revisão Meta`;
 - marca `Marca de Teste · Meta Review`;
 - assinatura de teste;

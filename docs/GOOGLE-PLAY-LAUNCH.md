@@ -212,7 +212,7 @@ Quando voz, câmera ou upload forem implementados, pedir permissão somente no m
 Em `Play Console > App content > App access`, informar que o app exige login e fornecer conta estável:
 
 ```text
-E-mail: revisor@trynexa.com.br
+E-mail: revisao.meta@trynexa.com.br
 Senha: valor vigente de REVIEWER_TEST_PASSWORD
 ```
 

@@ -9,6 +9,7 @@ import { registerMetricoolRoutes } from "./routes/metricool-routes.js";
 import { registerNativeLinkedInV2Routes } from "./routes/native-linkedin-v2-routes.js";
 import { registerNativePublisherV2Routes } from "./routes/native-publisher-v2-routes.js";
 import { registerNexOfficeMarketingRoutes } from "./routes/nexoffice-marketing-routes.js";
+import { registerNexOfficeLaunchRoutes } from "./routes/nexoffice-launch-routes.js";
 import { registerNexOfficeRoutes } from "./routes/nexoffice-routes.js";
 import { registerPartnerRoutes } from "./routes/partner-routes.js";
 import { registerStrategyNetworkRoutes } from "./routes/strategy-network-routes.js";
@@ -211,6 +212,13 @@ await app.register(async (scope) => {
 
 await registerNexOfficeRoutes(app, {
   serviceKey: process.env.NEXOFFICE_SERVICE_KEY,
+});
+
+await registerNexOfficeLaunchRoutes(app, {
+  databaseUrl: config.DATABASE_URL,
+  databaseSsl: config.DATABASE_SSL,
+  nexofficeApiBaseUrl: process.env.NEXOFFICE_API_BASE_URL,
+  nexofficeInternalKey: process.env.NEXOFFICE_INTERNAL_KEY,
 });
 
 await registerNexOfficeMarketingRoutes(app, {

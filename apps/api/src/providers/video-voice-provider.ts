@@ -1,5 +1,5 @@
 import { recordCost } from "../services/cost-meter.js";
-export type VideoVoiceProviderName = "openai";
+export type VideoVoiceProviderName = "openai" | "kokoro";
 
 export interface VideoVoiceSynthesisInput {
   text: string;
@@ -92,4 +92,103 @@ export class OpenAiVideoVoiceProvider implements VideoVoiceProvider {
     if (!data.length) throw new Error("O provider de voz retornou um áudio vazio.");
     return { provider: this.name, mimeType: "audio/mpeg", data };
   }
+}
+
+/**
+ * Kokoro-82M via Kokoro-FastAPI (endpoint compatível com a OpenAI, auto-hospedado).
+ * Sem custo por caractere: o custo é só o servidor. Vozes pt-BR: pf_dora (feminina),
+ * pm_alex e pm_santa (masculinas).
+ */
+export class KokoroVideoVoiceProvider implements VideoVoiceProvider {
+  readonly name = "kokoro" as const;
+
+  constructor(
+    private readonly baseUrl: string,
+    private readonly voice = "pf_dora",
+    private readonly apiKey?: string,
+    private readonly speed = 1,
+  ) {}
+
+  async synthesize(input: VideoVoiceSynthesisInput): Promise<VideoVoiceSynthesisResult> {
+    const narration = speechInput(input.text);
+    if (!narration) throw new Error("O roteiro não possui texto de locução para narrar.");
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
+    const response = await fetch(`${this.baseUrl.replace(/\/$/, "")}/v1/audio/speech`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: "kokoro",
+        voice: this.voice,
+        input: narration,
+        response_format: "mp3",
+        speed: this.speed,
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    recordCost({
+      operation: "tts",
+      purpose: "video_voice",
+      model: "kokoro-82m",
+      organizationId: input.organizationId,
+      reference: input.reference,
+      characters: narration.length,
+      ok: response.ok,
+    });
+    if (!response.ok) throw new Error(`O servidor de voz Kokoro rejeitou a narração (${response.status}).`);
+    const data = Buffer.from(await response.arrayBuffer());
+    if (!data.length) throw new Error("O servidor de voz Kokoro retornou um áudio vazio.");
+    return { provider: this.name, mimeType: "audio/mpeg", data };
+  }
+}
+
+/** Tenta a voz principal e, se ela falhar, usa a reserva (o vídeo não fica sem narração). */
+export class FallbackVideoVoiceProvider implements VideoVoiceProvider {
+  constructor(
+    private readonly primary: VideoVoiceProvider,
+    private readonly fallback: VideoVoiceProvider,
+  ) {}
+
+  get name() {
+    return this.primary.name;
+  }
+
+  async synthesize(input: VideoVoiceSynthesisInput): Promise<VideoVoiceSynthesisResult> {
+    try {
+      return await this.primary.synthesize(input);
+    } catch (error) {
+      console.warn(
+        `[video-voice] ${this.primary.name} falhou, usando ${this.fallback.name}: ${error instanceof Error ? error.message : "erro"}`,
+      );
+      return this.fallback.synthesize(input);
+    }
+  }
+}
+
+/**
+ * VIDEO_VOICE_PROVIDER=kokoro usa o Kokoro (KOKORO_TTS_URL) com reserva na OpenAI.
+ * Qualquer outro valor mantém a OpenAI, como antes.
+ */
+export function createVideoVoiceProvider(options: {
+  openAiApiKey?: string;
+  voiceModel?: string;
+  voiceName?: string;
+  env?: Record<string, string | undefined>;
+}): VideoVoiceProvider | undefined {
+  const env = options.env || process.env;
+  const openai = options.openAiApiKey
+    ? new OpenAiVideoVoiceProvider(options.openAiApiKey, options.voiceModel, options.voiceName)
+    : undefined;
+  const kokoroUrl = safeText(env.KOKORO_TTS_URL);
+  if (env.VIDEO_VOICE_PROVIDER === "kokoro" && kokoroUrl) {
+    const speed = Number(env.KOKORO_TTS_SPEED);
+    const kokoro = new KokoroVideoVoiceProvider(
+      kokoroUrl,
+      safeText(env.KOKORO_TTS_VOICE) || "pf_dora",
+      safeText(env.KOKORO_TTS_API_KEY) || undefined,
+      Number.isFinite(speed) && speed >= 0.6 && speed <= 1.6 ? speed : 1,
+    );
+    return openai ? new FallbackVideoVoiceProvider(kokoro, openai) : kokoro;
+  }
+  return openai;
 }

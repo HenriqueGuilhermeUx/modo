@@ -43,6 +43,15 @@ services:
         value: low
       - key: PEXELS_API_KEY
         sync: false
+      # Voz dos vídeos: "openai" (padrão) ou "kokoro" (auto-hospedado, com reserva na OpenAI)
+      - key: VIDEO_VOICE_PROVIDER
+        value: openai
+      - key: KOKORO_TTS_URL
+        sync: false
+      - key: KOKORO_TTS_API_KEY
+        sync: false
+      - key: KOKORO_TTS_VOICE
+        value: pf_dora
       - key: INTELLIGENCE_PROVIDER
         value: queue
       - key: APIFY_API_TOKEN

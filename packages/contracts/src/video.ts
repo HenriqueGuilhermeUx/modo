@@ -197,7 +197,7 @@ export const VideoProjectSchema = z.object({
   fps: z.literal(30),
   captions: z.boolean(),
   voiceover: z.boolean().default(false),
-  voiceProvider: z.enum(["openai"]).nullable().default(null),
+  voiceProvider: z.enum(["openai", "kokoro"]).nullable().default(null),
   visualProvider: z.enum(["openai"]).nullable().default(null),
   brollProvider: z.enum(["pexels"]).nullable().default(null),
   status: VideoRenderStatusSchema,

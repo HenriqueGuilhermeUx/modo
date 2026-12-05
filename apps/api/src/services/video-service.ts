@@ -27,7 +27,7 @@ import {
   type VideoVisualProviderName,
 } from "../providers/video-visual-provider.js";
 import {
-  OpenAiVideoVoiceProvider,
+  createVideoVoiceProvider,
   type VideoVoiceProvider,
   type VideoVoiceProviderName,
 } from "../providers/video-voice-provider.js";
@@ -330,9 +330,11 @@ export class VideoService {
     this.publicApiUrl = (options.publicApiUrl || "http://localhost:4000").replace(/\/$/, "");
     this.voiceProvider =
       options.voiceProvider ||
-      (options.openAiApiKey
-        ? new OpenAiVideoVoiceProvider(options.openAiApiKey, options.voiceModel, options.voiceName)
-        : undefined);
+      createVideoVoiceProvider({
+        openAiApiKey: options.openAiApiKey,
+        voiceModel: options.voiceModel,
+        voiceName: options.voiceName,
+      });
     this.visualProvider =
       options.visualProvider ||
       (options.openAiApiKey

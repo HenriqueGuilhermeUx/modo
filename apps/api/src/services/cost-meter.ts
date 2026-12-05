@@ -88,6 +88,8 @@ export function estimateUsd(event: CostEvent): number | null {
     const flat = IMAGE_FLAT_PRICES[`${model}|${event.quality}|${event.size}`];
     return flat ?? null;
   }
+  // Kokoro roda no nosso servidor: sem custo por uso (o custo é a instância).
+  if (model.startsWith("kokoro")) return 0;
   const seconds = (event.characters ?? 0) / TTS_CHARS_PER_SECOND;
   return round((seconds / 60) * TTS_USD_PER_MINUTE);
 }

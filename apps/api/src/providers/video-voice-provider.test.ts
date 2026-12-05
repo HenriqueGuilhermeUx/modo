@@ -60,3 +60,45 @@ describe("OpenAiVideoVoiceProvider", () => {
     ).rejects.toThrow("quota temporariamente indisponível");
   });
 });
+
+describe("Kokoro e reserva", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("chama o Kokoro no endpoint compatível com a OpenAI", async () => {
+    const { KokoroVideoVoiceProvider } = await import("./video-voice-provider.js");
+    const audio = Buffer.from([0x49, 0x44, 0x33, 0x04]);
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(audio, { status: 200 }));
+    const provider = new KokoroVideoVoiceProvider("https://voz.exemplo.com/", "pm_alex", "segredo");
+    const result = await provider.synthesize({ text: "Olá, MODO.", targetDurationSeconds: 10, language: "pt-BR" });
+    expect(result.provider).toBe("kokoro");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://voz.exemplo.com/v1/audio/speech");
+    expect((init as RequestInit).headers).toMatchObject({ authorization: "Bearer segredo" });
+    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ voice: "pm_alex", response_format: "mp3" });
+  });
+
+  it("usa a OpenAI quando o Kokoro falha", async () => {
+    const { createVideoVoiceProvider } = await import("./video-voice-provider.js");
+    const audio = Buffer.from([0x49, 0x44, 0x33, 0x04]);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("down", { status: 503 }))
+      .mockResolvedValueOnce(new Response(audio, { status: 200 }));
+    const provider = createVideoVoiceProvider({
+      openAiApiKey: "k",
+      env: { VIDEO_VOICE_PROVIDER: "kokoro", KOKORO_TTS_URL: "https://voz.exemplo.com" },
+    });
+    expect(provider?.name).toBe("kokoro");
+    const result = await provider!.synthesize({ text: "Teste.", targetDurationSeconds: 5, language: "pt-BR" });
+    expect(result.provider).toBe("openai");
+    expect(String(fetchMock.mock.calls[1][0])).toBe("https://api.openai.com/v1/audio/speech");
+  });
+
+  it("mantém a OpenAI quando o Kokoro não está configurado", async () => {
+    const { createVideoVoiceProvider } = await import("./video-voice-provider.js");
+    expect(createVideoVoiceProvider({ openAiApiKey: "k", env: {} })?.name).toBe("openai");
+    expect(createVideoVoiceProvider({ env: { VIDEO_VOICE_PROVIDER: "kokoro" } })).toBeUndefined();
+  });
+});

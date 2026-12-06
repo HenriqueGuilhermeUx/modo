@@ -260,31 +260,59 @@ export function formatCreativeContext(
   const base = context.foundation;
   if (base) {
     if (base.audience.priority) lines.push(`PÚBLICO PRIORITÁRIO: ${base.audience.priority}`);
+    if (base.audience.context) lines.push(`SITUAÇÃO DO PÚBLICO: ${base.audience.context}`);
     if (base.audience.pains.length) lines.push(`DORES: ${base.audience.pains.join("; ")}`);
     if (base.audience.desires.length) lines.push(`DESEJOS: ${base.audience.desires.join("; ")}`);
     if (base.audience.objections.length)
       lines.push(`OBJEÇÕES: ${base.audience.objections.join("; ")}`);
+    if (base.audience.decisionTriggers.length)
+      lines.push(`O QUE FAZ DECIDIR: ${base.audience.decisionTriggers.join("; ")}`);
     if (base.worldview.belief) lines.push(`CRENÇA DA MARCA: ${base.worldview.belief}`);
     if (base.worldview.marketProblem)
       lines.push(`PROBLEMA PERCEBIDO NO MERCADO: ${base.worldview.marketProblem}`);
+    if (base.worldview.desiredChange)
+      lines.push(`MUDANÇA QUE A MARCA DEFENDE: ${base.worldview.desiredChange}`);
+    if (base.positioning.category) lines.push(`CATEGORIA: ${base.positioning.category}`);
     if (base.positioning.differentiator)
       lines.push(`DIFERENCIAL: ${base.positioning.differentiator}`);
     if (base.positioning.forWhom) lines.push(`PARA QUEM É: ${base.positioning.forWhom}`);
     if (base.positioning.notForWhom) lines.push(`PARA QUEM NÃO É: ${base.positioning.notForWhom}`);
+    if (base.positioning.territory) lines.push(`TERRITÓRIO: ${base.positioning.territory}`);
     if (base.promise.transformation) lines.push(`TRANSFORMAÇÃO: ${base.promise.transformation}`);
     if (base.promise.mainBenefit) lines.push(`BENEFÍCIO PRINCIPAL: ${base.promise.mainBenefit}`);
     if (base.promise.boundaries) lines.push(`LIMITES DA PROMESSA: ${base.promise.boundaries}`);
     if (base.personality.tone) lines.push(`TOM DE VOZ: ${base.personality.tone}`);
     if (base.personality.attributes.length)
       lines.push(`PERSONALIDADE: ${base.personality.attributes.join("; ")}`);
+    if (base.personality.preferredWords.length)
+      lines.push(`PALAVRAS QUE A MARCA USA: ${base.personality.preferredWords.join("; ")}`);
+    if (base.personality.prohibitedWords.length)
+      lines.push(`PALAVRAS PROIBIDAS: ${base.personality.prohibitedWords.join("; ")}`);
     if (base.personality.visualStyle) lines.push(`ESTILO VISUAL: ${base.personality.visualStyle}`);
+    if (base.proof.origin) lines.push(`ORIGEM DA MARCA: ${base.proof.origin}`);
     if (base.proof.cases.length)
       lines.push(`CASOS E PROVAS DISPONÍVEIS: ${base.proof.cases.join("; ")}`);
     if (base.proof.numbers.length)
       lines.push(`NÚMEROS AUTORIZADOS: ${base.proof.numbers.join("; ")}`);
+    if (base.proof.testimonials.length)
+      lines.push(`DEPOIMENTOS REAIS: ${base.proof.testimonials.join("; ")}`);
+    if (base.universe.environments.length)
+      lines.push(`AMBIENTES DA MARCA: ${base.universe.environments.join("; ")}`);
+    if (base.universe.people.length)
+      lines.push(`PESSOAS DO UNIVERSO DA MARCA: ${base.universe.people.join("; ")}`);
+    if (base.universe.objects.length)
+      lines.push(`OBJETOS E PRODUTOS VISÍVEIS: ${base.universe.objects.join("; ")}`);
+    if (base.universe.themes.length)
+      lines.push(`TEMAS DA MARCA: ${base.universe.themes.join("; ")}`);
+    if (base.universe.visualReferences.length)
+      lines.push(`REFERÊNCIAS VISUAIS: ${base.universe.visualReferences.join("; ")}`);
     if (base.humanPresence.spokespersons.length)
       lines.push(`PORTA-VOZES: ${base.humanPresence.spokespersons.join("; ")}`);
+    if (base.humanPresence.team.length) lines.push(`EQUIPE: ${base.humanPresence.team.join("; ")}`);
+    if (base.humanPresence.customers.length)
+      lines.push(`CLIENTES TÍPICOS: ${base.humanPresence.customers.join("; ")}`);
     lines.push(`DISPONIBILIDADE PARA APARECER: ${base.humanPresence.cameraAvailability}`);
+    if (base.humanPresence.notes) lines.push(`OBSERVAÇÕES: ${base.humanPresence.notes}`);
   }
 
   for (const channel of relevantChannels(context.channelMap, requestedChannel)) {

@@ -128,6 +128,12 @@ Regras obrigatórias:
 - adapte linguagem, formato e CTA ao canal e ao objetivo;
 - para serviços financeiros, cripto, saúde, jurídico ou outros setores sensíveis, use linguagem informativa e responsável;
 - trate o modelo do segmento apenas como repertório de direção; briefing, fatos, restrições, Base Estratégica, memória e aprendizados reais da marca têm prioridade;
+- especificidade acima de tudo: cada peça precisa nomear pelo menos um elemento concreto da marca — um produto ou serviço pelo nome, uma situação real do público, o diferencial ou uma prova do contexto. Se trocar o nome da marca por outro e o texto continuar servindo, reescreva;
+- se o briefing for vago, escolha você um produto ou serviço e uma dor ou desejo do contexto e construa a peça em torno deles;
+- fale como a marca fala: use o tom, as palavras que ela usa e evite as palavras proibidas;
+- evite frases de efeito genéricas, como "no mundo de hoje", "eleve seu negócio", "potencialize", "transforme sua jornada", "solução completa", "descubra o poder", "o futuro é agora";
+- o hook deve citar a dor, a situação ou o desejo do público em linguagem do dia a dia, não um slogan;
+- o prompt visual deve mostrar o produto, o serviço ou o ambiente real da marca (o que o cliente vê, usa ou vive), não pessoas genéricas sorrindo para a câmera;
 - o prompt visual deve descrever uma imagem publicitária forte, coerente com a marca e sem texto, logotipo ou marca-d'água; deixe área limpa para sobreposição do título no Studio;
 - preencha somente a estrutura correspondente ao formato solicitado;
 - entregue exatamente o JSON solicitado.`;

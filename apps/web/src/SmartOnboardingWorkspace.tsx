@@ -174,6 +174,17 @@ export default function SmartOnboardingWorkspace() {
         niche: brandNiche,
       });
       if (foundation) await saveBrandFoundation({ brandId: brand.id, foundation, status: "draft" });
+      // Salva já os produtos/serviços confirmados: quem para depois da Base não perde
+      // o dado mais concreto da marca (a criação usa isso para não ficar genérica).
+      const offerItems = splitItems(offers);
+      if (offerItems.length || scanResult) {
+        await saveCreativeProfile({
+          brandId: brand.id,
+          productsOrServicesToShow: offerItems,
+          currentPriorities: (scanResult?.suggestedProfile.suggestedPriorities || []).slice(0, 15),
+          prohibitedTopics: scanResult?.suggestedProfile.prohibitedTopics || [],
+        }).catch(() => undefined);
+      }
       const current = await getDashboard();
       setDashboard(current);
       setBrandId(brand.id);

@@ -135,7 +135,7 @@ export default function DemandWorkspace() {
           <h1>Demand Engine</h1>
           <p>Da estratégia à aquisição mensurável.</p>
         </div>
-        <a href="/app/conexoes">Contas de mídia</a>
+        <a href="/app/media">Contas de mídia</a>
       </header>
       <section className="demand-hero">
         <div>
@@ -170,7 +170,7 @@ export default function DemandWorkspace() {
                 : "Você pode criar toda a estratégia antes. Para ativar campanha e investir, conecte sua conta oficial."}
             </p>
           </div>
-          <a className="button button-outline" href="/app/conexoes">
+          <a className="button button-outline" href="/app/media">
             {connected.length ? "Gerenciar contas" : "Conectar contas →"}
           </a>
         </div>
@@ -327,7 +327,7 @@ export default function DemandWorkspace() {
                     Nada será ativado sem autorização.
                   </p>
                 ) : (
-                  <a className="button button-outline" href="/app/conexoes">
+                  <a className="button button-outline" href="/app/media">
                     Conectar conta para publicar →
                   </a>
                 )}

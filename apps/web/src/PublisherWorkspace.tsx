@@ -58,6 +58,7 @@ export default function PublisherWorkspace() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [metricsById, setMetricsById] = useState<Record<string, string>>({});
 
   const selectedBrand = useMemo(
     () => dashboard?.brands.find((brand) => brand.id === brandId) || null,
@@ -114,7 +115,10 @@ export default function PublisherWorkspace() {
       if (query.get(provider) === "error")
         setError(query.get("message") || `Não foi possível conectar ${providerLabels[provider]}.`);
     }
-    void load();
+    void load().then(() => {
+      if (window.location.pathname.startsWith("/app/conexoes") || window.location.hash === "#redes")
+        document.getElementById("redes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }, []);
 
   async function switchBrand(next: string) {
@@ -168,8 +172,12 @@ export default function PublisherWorkspace() {
       if (action === "cancel") await cancelNativePublication(id);
       if (action === "analytics") {
         const snapshot = await refreshNativeAnalytics(id);
+        const numbers = describeMetrics(snapshot.metrics);
+        setMetricsById((current) => ({ ...current, [id]: numbers }));
         setMessage(
-          `Performance atualizada: ${snapshot.score}/100 · ${snapshot.learningSignal === "performed_well" ? "sinal positivo" : snapshot.learningSignal === "performed_poorly" ? "sinal de revisão" : "neutro"}.`,
+          numbers
+            ? `Desempenho atualizado: ${numbers}.`
+            : "A rede ainda não liberou números deste post. Costuma levar algumas horas; tente de novo mais tarde.",
         );
       }
       await load(brandId);
@@ -276,7 +284,7 @@ export default function PublisherWorkspace() {
           </p>
         </section>
 
-        <section className="publisher-panel">
+        <section className="publisher-panel" id="redes">
           <div className="publisher-panel-heading">
             <div>
               <small>CANAIS POR MARCA</small>
@@ -285,7 +293,8 @@ export default function PublisherWorkspace() {
             <span>{connections.length} conexão(ões)</span>
           </div>
           <div className="publisher-channel-grid">
-            {(["instagram", "facebook", "linkedin", "threads"] as NativePublisherProvider[]).map(
+            {/* Threads fica fora até entrar no pedido de permissões da Meta. */}
+            {(["instagram", "facebook", "linkedin"] as NativePublisherProvider[]).map(
               (provider) => {
                 const connected = connections.filter(
                   (item) => item.provider === provider && item.connected,
@@ -471,6 +480,7 @@ export default function PublisherWorkspace() {
                           : "Sem horário"}
                     </span>
                     {publication.lastError && <p>{publication.lastError}</p>}
+                    {metricsById[publication.id] && <p>{metricsById[publication.id]}</p>}
                   </div>
                   <div className="publisher-publication-actions">
                     {publication.permalink && (
@@ -511,4 +521,26 @@ export default function PublisherWorkspace() {
       </main>
     </div>
   );
+}
+
+const metricLabels: Record<string, [string, string]> = {
+  views: ["visualização", "visualizações"],
+  impressions: ["impressão", "impressões"],
+  reach: ["pessoa alcançada", "pessoas alcançadas"],
+  likes: ["curtida", "curtidas"],
+  comments: ["comentário", "comentários"],
+  shares: ["compartilhamento", "compartilhamentos"],
+  saved: ["salvamento", "salvamentos"],
+};
+
+/** "120 visualizações · 8 curtidas", ou "" quando a rede ainda não mandou números. */
+function describeMetrics(metrics: Record<string, number> | undefined) {
+  if (!metrics) return "";
+  const parts = Object.entries(metricLabels).flatMap(([key, [one, many]]) => {
+    const value = metrics[key];
+    return typeof value === "number" && Number.isFinite(value)
+      ? [`${value.toLocaleString("pt-BR")} ${value === 1 ? one : many}`]
+      : [];
+  });
+  return Object.keys(metrics).length ? parts.join(" · ") : "";
 }

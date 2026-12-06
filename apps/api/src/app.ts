@@ -111,7 +111,13 @@ export async function createApp(options: CreateAppOptions) {
   app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
     const text = typeof body === "string" ? body : body.toString("utf8");
     if (!text.trim()) return done(null, {});
-    return defaultJsonParser(request, text, done);
+    return defaultJsonParser(request, text, (error, value) => {
+      if (error) {
+        (error as Error & { statusCode?: number }).statusCode ??= 400;
+        return done(error, undefined);
+      }
+      return done(null, value);
+    });
   });
   const diagnostics = new DiagnosticService(options.provider);
   const leads = new LeadService();

@@ -111,7 +111,10 @@ export const ROUTES: ReadonlyArray<readonly [Matcher, RouteKey]> = [
   [prefix("/app/director"), "director"],
   [prefix("/app/campanhas"), "campaigns"],
   [prefix("/app/demand", "/app/ads", "/app/growth"), "demand"],
-  [prefix("/app/conexoes", "/app/media"), "connections"],
+  // "Conectar contas" leva às redes sociais (Publisher). A central de anúncios
+  // (Meta Ads, Google Ads) está congelada e segue em /app/media.
+  [prefix("/app/media"), "connections"],
+  [prefix("/app/conexoes"), "publisher"],
   [prefix("/app/prospector", "/app/sales"), "prospector"],
   [prefix("/app/publisher"), "publisher"],
   [prefix("/app/linkedin"), "linkedin"],
@@ -157,7 +160,7 @@ export const PORTAL_SHORTCUTS: ReadonlyArray<{
   { href: "/app/criar", label: "Criar ↗", kind: "workspace" },
   { href: "/app/video", label: "MODO Video", kind: "plan" },
   { href: "/app/publisher", label: "Aprovar e publicar", kind: "plan" },
-  { href: "/app/conexoes", label: "Conectar contas", kind: "plan" },
+  { href: "/app/conexoes", label: "Conectar redes", kind: "plan" },
 ];
 
 /** Rotas que saíram do menu na fase 1, mas seguem acessíveis por URL. */
@@ -171,4 +174,5 @@ export const FROZEN_FROM_MENU: ReadonlyArray<string> = [
   "/onboarding-smartbots.html",
   "/app/signal",
   "/app/content",
+  "/app/media",
 ];

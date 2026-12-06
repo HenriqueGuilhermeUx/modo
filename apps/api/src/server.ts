@@ -17,6 +17,12 @@ import { registerWorkspaceAuthRoutes } from "./routes/workspace-auth-routes.js";
 import { NativeSocialTokenLifecycleService } from "./services/native-social-token-lifecycle-service.js";
 import { VideoApprovalPublisherGuard } from "./services/video-approval-publisher-guard.js";
 
+const OFFICIAL_WEB_ORIGINS = [
+  "https://trymodo.com.br",
+  "https://www.trymodo.com.br",
+  "https://modo1.netlify.app",
+];
+
 function createProvider() {
   if (config.DIAGNOSTIC_PROVIDER === "n8n") {
     if (!config.N8N_DIAGNOSTIC_WEBHOOK_URL) {
@@ -51,7 +57,15 @@ if (config.NODE_ENV === "production" && !config.DATABASE_URL) {
 const app = await createApp({
   provider: createProvider(),
   diagnosticProviderName: config.DIAGNOSTIC_PROVIDER,
-  allowedOrigins: config.allowedOrigins,
+  // Os domínios públicos da MODO entram sempre, mesmo que ALLOWED_ORIGINS no Render
+  // não os liste: sem isso, o login (e o admin) falham com "Failed to fetch".
+  allowedOrigins: Array.from(
+    new Set([
+      ...config.allowedOrigins,
+      ...OFFICIAL_WEB_ORIGINS,
+      ...(config.PUBLIC_WEB_URL ? [new URL(config.PUBLIC_WEB_URL).origin] : []),
+    ]),
+  ),
   logger: true,
   databaseUrl: config.DATABASE_URL,
   databaseSsl: config.DATABASE_SSL,

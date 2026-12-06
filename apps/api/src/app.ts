@@ -104,6 +104,15 @@ function callbackSecret(request: FastifyRequest) {
 
 export async function createApp(options: CreateAppOptions) {
   const app = Fastify({ logger: options.logger ?? false });
+  // O app às vezes manda POST/PUT sem corpo com content-type JSON (ex.: gerar o plano
+  // da semana). O parser padrão do Fastify recusa com 400; aqui, corpo vazio vira {}.
+  // Mantém o parser padrão do Fastify (mesmas opções de proteção contra __proto__).
+  const defaultJsonParser = app.getDefaultJsonParser("error", "ignore");
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
+    const text = typeof body === "string" ? body : body.toString("utf8");
+    if (!text.trim()) return done(null, {});
+    return defaultJsonParser(request, text, done);
+  });
   const diagnostics = new DiagnosticService(options.provider);
   const leads = new LeadService();
   const marketIntelligence = new MarketIntelligenceService({

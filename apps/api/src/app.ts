@@ -211,6 +211,9 @@ export async function createApp(options: CreateAppOptions) {
   const allowed = options.allowedOrigins ?? ["http://localhost:5173"];
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, {
+    // O @fastify/cors 10+ só libera GET, HEAD e POST por padrão. Sem esta lista,
+    // o navegador bloqueia PUT/PATCH/DELETE (ex.: salvar a Base) com "Failed to fetch".
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     origin(origin, callback) {
       if (!origin || allowed.includes("*") || allowed.includes(origin)) {
         return callback(null, true);

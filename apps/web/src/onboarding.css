@@ -387,3 +387,9 @@
     width: 100%;
   }
 }
+
+/* Passo atual destacado na lista do lado */
+.onboarding-promise span.current {
+  font-weight: 700;
+  color: var(--ink, #0f172a);
+}

@@ -9,25 +9,19 @@ import { scanBrandUrl } from "./brand-scan-api";
 import { generateCreativePlan, saveCreativeProfile } from "./director-api";
 import { saveBrandFoundation } from "./strategy-network-api";
 
+// Só as redes onde a MODO publica. O resto confunde quem está começando.
 const channelOptions: Array<{ id: CreativeChannel; name: string }> = [
-  { id: "linkedin", name: "LinkedIn" },
   { id: "instagram", name: "Instagram" },
-  { id: "reels", name: "Reels" },
-  { id: "stories", name: "Stories" },
   { id: "facebook", name: "Facebook" },
-  { id: "tiktok", name: "TikTok" },
-  { id: "youtube_shorts", name: "YouTube Shorts" },
-  { id: "whatsapp", name: "WhatsApp" },
-  { id: "email", name: "E-mail" },
+  { id: "linkedin", name: "LinkedIn" },
 ];
 
+// Objetivos em linguagem do dono do negócio (os ids seguem os do Diretor).
 const objectiveOptions = [
-  ["authority", "Construir autoridade"],
-  ["leads", "Gerar oportunidades"],
-  ["sales", "Vender melhor"],
-  ["humanize", "Humanizar a marca"],
-  ["educate", "Educar o público"],
-  ["recruit", "Atrair talentos"],
+  ["leads", "Atrair clientes novos"],
+  ["sales", "Vender mais para quem já me conhece"],
+  ["authority", "Ficar mais conhecido"],
+  ["educate", "Explicar melhor o que eu faço"],
 ] as const;
 
 function splitItems(value: string) {
@@ -67,12 +61,12 @@ export default function SmartOnboardingWorkspace() {
   const [brandWebsite, setBrandWebsite] = useState("");
   const [brandInstagram, setBrandInstagram] = useState("");
   const [brandNiche, setBrandNiche] = useState<Niche>("servicos_profissionais");
-  const [objectives, setObjectives] = useState<string[]>(["authority"]);
-  const [channels, setChannels] = useState<CreativeChannel[]>(["linkedin", "instagram"]);
-  const [people, setPeople] = useState("");
+  const [objectives, setObjectives] = useState<string[]>(["leads"]);
+  const [channels, setChannels] = useState<CreativeChannel[]>(["instagram", "facebook"]);
+  const [people] = useState("");
   const [comfortableOnCamera, setComfortableOnCamera] = useState(false);
-  const [weeklyMinutes, setWeeklyMinutes] = useState(45);
-  const [locations, setLocations] = useState("");
+  const [weeklyMinutes] = useState(30);
+  const [locations] = useState("");
   const [offers, setOffers] = useState("");
   const [proof, setProof] = useState("");
   const [questions, setQuestions] = useState("");
@@ -105,17 +99,15 @@ export default function SmartOnboardingWorkspace() {
       .finally(() => setLoading(false));
   }, []);
 
-  const progressStep = step + 1;
-  const progress = Math.min(100, Math.round((progressStep / 4) * 100));
+  const progressStep = Math.min(step + 1, 3);
+  const progress = Math.round((progressStep / 3) * 100);
   const selectedBrand = useMemo(
     () => dashboard?.brands.find((brand) => brand.id === brandId),
     [dashboard, brandId],
   );
 
-  function toggleObjective(id: string) {
-    setObjectives((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+  function chooseObjective(id: string) {
+    setObjectives([id]);
   }
   function toggleChannel(id: CreativeChannel) {
     setChannels((current) =>
@@ -154,7 +146,13 @@ export default function SmartOnboardingWorkspace() {
         .filter((id) => channelOptions.some((option) => option.id === id))
         .slice(0, 6);
       if (suggestedChannels.length) setChannels(suggestedChannels);
-      setObjectives(objectivesFromScan(result.suggestedProfile.suggestedPriorities));
+      setObjectives(
+        objectivesFromScan(result.suggestedProfile.suggestedPriorities)
+          .filter((id) => objectiveOptions.some(([key]) => key === id))
+          .slice(0, 1)
+          .concat("leads")
+          .slice(0, 1),
+      );
       setStep(1);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível analisar este link.");
@@ -216,10 +214,10 @@ export default function SmartOnboardingWorkspace() {
               spokespersons: peopleAvailable.length
                 ? peopleAvailable
                 : foundation.humanPresence.spokespersons,
-              cameraAvailability: peopleAvailable.length
-                ? comfortableOnCamera
+              cameraAvailability: comfortableOnCamera
+                ? peopleAvailable.length
                   ? "high"
-                  : "low"
+                  : "medium"
                 : "none",
               notes: notes || foundation.humanPresence.notes,
             },
@@ -261,7 +259,8 @@ export default function SmartOnboardingWorkspace() {
           `modo.onboardingCompleted:${dashboard.organization.id}`,
           "true",
         );
-      window.location.href = "/app/director";
+      // Quem acabou de montar a semana cai direto nela.
+      window.location.href = "/app/week";
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Não foi possível concluir o onboarding.",
@@ -294,22 +293,17 @@ export default function SmartOnboardingWorkspace() {
       </header>
       <main className="onboarding-main">
         <aside className="onboarding-aside">
-          <div className="section-kicker">MODO START</div>
-          <h1>Deixe a MODO conhecer sua empresa primeiro.</h1>
-          <p>
-            Comece pelo site ou Instagram. A MODO monta uma hipótese estratégica e pergunta apenas o
-            que não pode descobrir sozinha.
-          </p>
+          <div className="section-kicker">PRIMEIROS PASSOS</div>
+          <h1>Em 3 passos, sua primeira semana de posts.</h1>
+          <p>Leva uns 5 minutos. Você pode mudar tudo depois.</p>
           <div className="onboarding-progress">
             <span style={{ width: `${progress}%` }} />
           </div>
-          <small>Etapa {progressStep} de 4</small>
+          <small>Passo {progressStep} de 3</small>
           <div className="onboarding-promise">
-            <strong>Ao terminar, você terá:</strong>
-            <span>✓ Base Estratégica inicial</span>
-            <span>✓ canais e objetivos confirmados</span>
-            <span>✓ memória operacional</span>
-            <span>✓ primeiro plano criativo</span>
+            <span className={step === 0 ? "current" : ""}>1. Mostre sua empresa</span>
+            <span className={step === 1 ? "current" : ""}>2. Confira o que entendemos</span>
+            <span className={step === 2 ? "current" : ""}>3. Duas perguntas rápidas</span>
           </div>
         </aside>
         <section className="onboarding-card">
@@ -318,37 +312,30 @@ export default function SmartOnboardingWorkspace() {
           {step === 0 && !manualMode && (
             <form onSubmit={handleScan} className="onboarding-scan">
               <div className="onboarding-heading">
-                <small>SUA FONTE REAL</small>
-                <h2>Cole o site ou Instagram da empresa.</h2>
-                <p>
-                  A MODO lê o contexto público e mostra tudo para você confirmar antes de salvar.
-                </p>
+                <small>PASSO 1</small>
+                <h2>Qual é o site ou o Instagram da sua empresa?</h2>
+                <p>A MODO lê e resume para você. Nada é salvo sem você conferir.</p>
               </div>
               <div className="scan-input-row">
                 <input
                   value={scanUrl}
                   onChange={(event) => setScanUrl(event.target.value)}
-                  placeholder="suaempresa.com.br ou instagram.com/suaempresa"
+                  placeholder="Ex.: suaempresa.com.br ou @suaempresa"
                   autoFocus
                 />
                 <button className="button button-primary" disabled={scanning || !scanUrl.trim()}>
-                  {scanning ? "Conhecendo..." : "Conhecer minha empresa ↗"}
+                  {scanning ? "Lendo..." : "Continuar"}
                 </button>
               </div>
               {scanning && (
                 <div className="scan-progress-card">
                   <div className="portal-spinner" />
                   <div>
-                    <strong>A MODO está lendo sua presença pública.</strong>
-                    <span>Nada será salvo sem sua confirmação.</span>
+                    <strong>Lendo sua empresa...</strong>
+                    <span>Leva uns 30 segundos. Não feche esta página.</span>
                   </div>
                 </div>
               )}
-              <div className="scan-trust-row">
-                <span>✓ site protegido</span>
-                <span>✓ Instagram público via Apify</span>
-                <span>✓ confirmação humana</span>
-              </div>
               <button
                 type="button"
                 className="onboarding-manual-link"
@@ -357,7 +344,7 @@ export default function SmartOnboardingWorkspace() {
                   setError("");
                 }}
               >
-                Não tenho um link agora — preencher manualmente
+                Não tenho site nem Instagram — vou preencher
               </button>
             </form>
           )}
@@ -365,31 +352,23 @@ export default function SmartOnboardingWorkspace() {
           {step === 0 && manualMode && (
             <form onSubmit={handleManualBrand} className="onboarding-form">
               <div className="onboarding-heading">
-                <small>CADASTRO MANUAL</small>
-                <h2>Sem problema. Começamos pelo essencial.</h2>
+                <small>PASSO 1</small>
+                <h2>Conte o básico da sua empresa.</h2>
               </div>
               <label>
-                Nome
+                Nome da empresa
                 <input value={brandName} onChange={(e) => setBrandName(e.target.value)} required />
               </label>
               <label>
-                Site <span>(opcional)</span>
-                <input
-                  value={brandWebsite}
-                  onChange={(e) => setBrandWebsite(e.target.value)}
-                  placeholder="suaempresa.com.br"
+                O que você vende?
+                <textarea
+                  value={offers}
+                  onChange={(e) => setOffers(e.target.value)}
+                  placeholder="Ex.: limpeza de pele, botox, peeling"
                 />
               </label>
               <label>
-                Instagram <span>(opcional)</span>
-                <input
-                  value={brandInstagram}
-                  onChange={(e) => setBrandInstagram(e.target.value)}
-                  placeholder="@suaempresa"
-                />
-              </label>
-              <label>
-                Segmento
+                Tipo de negócio
                 <select value={brandNiche} onChange={(e) => setBrandNiche(e.target.value as Niche)}>
                   {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
                     <option key={niche} value={niche}>
@@ -404,7 +383,7 @@ export default function SmartOnboardingWorkspace() {
                   className="button button-outline"
                   onClick={() => setManualMode(false)}
                 >
-                  Voltar ao scan
+                  Voltar
                 </button>
                 <button className="button button-primary" disabled={saving}>
                   {saving ? "Salvando..." : "Continuar"}
@@ -416,46 +395,21 @@ export default function SmartOnboardingWorkspace() {
           {step === 1 && scanResult && foundation && (
             <div className="scan-confirmation">
               <div className="onboarding-heading">
-                <small>PRIMEIRA LEITURA PRONTA</small>
-                <h2>Foi isso que entendemos. Você confirma.</h2>
-                <p>Edite qualquer hipótese antes de salvar.</p>
+                <small>PASSO 2</small>
+                <h2>Foi isso que entendemos da {brandName || "sua empresa"}.</h2>
+                <p>Está certo? Se algo estiver errado, é só apagar e escrever do seu jeito.</p>
               </div>
-              <div className="scan-summary-strip">
-                <div>
-                  <small>CONFIANÇA</small>
-                  <strong>{Math.round(scanResult.confidence * 100)}%</strong>
-                </div>
-                <div>
-                  <small>FONTE</small>
-                  <strong>
-                    {scanResult.sourceType === "instagram_apify" ? "Instagram" : "Site"}
-                  </strong>
-                </div>
-                <div>
-                  <small>ITENS LIDOS</small>
-                  <strong>{Math.max(1, scanResult.pagesAnalyzed.length)}</strong>
-                </div>
-              </div>
-              <div className="onboarding-form two-columns scan-edit-grid">
+              <div className="onboarding-form scan-edit-grid">
                 <label>
-                  Nome
+                  Nome da empresa
                   <input value={brandName} onChange={(e) => setBrandName(e.target.value)} />
                 </label>
                 <label>
-                  Segmento
-                  <select
-                    value={brandNiche}
-                    onChange={(e) => setBrandNiche(e.target.value as Niche)}
-                  >
-                    {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
-                      <option key={niche} value={niche}>
-                        {nicheLabels[niche]}
-                      </option>
-                    ))}
-                  </select>
+                  O que você vende?
+                  <textarea value={offers} onChange={(e) => setOffers(e.target.value)} />
                 </label>
-                <label className="field-wide">
-                  Público prioritário
+                <label>
+                  Para quem você vende?
                   <textarea
                     value={foundation.audience.priority}
                     onChange={(e) =>
@@ -467,7 +421,7 @@ export default function SmartOnboardingWorkspace() {
                   />
                 </label>
                 <label>
-                  Diferencial
+                  Por que os clientes escolhem você?
                   <textarea
                     value={foundation.positioning.differentiator}
                     onChange={(e) =>
@@ -479,21 +433,10 @@ export default function SmartOnboardingWorkspace() {
                   />
                 </label>
                 <label>
-                  Benefício principal
-                  <textarea
-                    value={foundation.promise.mainBenefit}
-                    onChange={(e) =>
-                      setFoundation({
-                        ...foundation,
-                        promise: { ...foundation.promise, mainBenefit: e.target.value },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Tom de voz
-                  <textarea
+                  Jeito de falar com o cliente
+                  <input
                     value={foundation.personality.tone}
+                    placeholder="Ex.: próximo e acolhedor"
                     onChange={(e) =>
                       setFoundation({
                         ...foundation,
@@ -503,29 +446,19 @@ export default function SmartOnboardingWorkspace() {
                   />
                 </label>
                 <label>
-                  Produtos/serviços
-                  <textarea value={offers} onChange={(e) => setOffers(e.target.value)} />
+                  Tipo de negócio
+                  <select
+                    value={brandNiche}
+                    onChange={(e) => setBrandNiche(e.target.value as Niche)}
+                  >
+                    {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
+                      <option key={niche} value={niche}>
+                        {nicheLabels[niche]}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
-              {scanResult.evidence.length > 0 && (
-                <div className="scan-evidence">
-                  <small>EVIDÊNCIAS</small>
-                  <div>
-                    {scanResult.evidence.slice(0, 6).map((item, index) => (
-                      <article key={`${item.field}-${index}`}>
-                        <strong>{item.field}</strong>
-                        <p>{item.evidence}</p>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {scanResult.needsConfirmation.length > 0 && (
-                <div className="scan-needs-confirmation">
-                  <strong>A confirmar:</strong>
-                  <span>{scanResult.needsConfirmation.slice(0, 6).join(" · ")}</span>
-                </div>
-              )}
               <div className="onboarding-actions">
                 <button
                   className="button button-outline"
@@ -535,14 +468,14 @@ export default function SmartOnboardingWorkspace() {
                     setFoundation(null);
                   }}
                 >
-                  Usar outro link
+                  Usar outro endereço
                 </button>
                 <button
                   className="button button-primary"
                   disabled={saving || !brandName.trim()}
                   onClick={() => void saveBrand()}
                 >
-                  {saving ? "Salvando..." : "Confirmar e criar minha Base"}
+                  {saving ? "Salvando..." : "Está certo, continuar"}
                 </button>
               </div>
             </div>
@@ -551,23 +484,25 @@ export default function SmartOnboardingWorkspace() {
           {step === 2 && (
             <div>
               <div className="onboarding-heading">
-                <small>O QUE SÓ VOCÊ SABE</small>
-                <h2>O que importa agora e o que cabe na rotina?</h2>
+                <small>PASSO 3</small>
+                <h2>Duas perguntas e pronto.</h2>
               </div>
-              <strong className="onboarding-mini-title">Objetivo atual</strong>
+              <strong className="onboarding-mini-title">
+                1. O que você mais quer agora? (escolha uma)
+              </strong>
               <div className="onboarding-choice-grid compact">
                 {objectiveOptions.map(([id, title]) => (
                   <button
                     type="button"
                     className={objectives.includes(id) ? "selected" : ""}
                     key={id}
-                    onClick={() => toggleObjective(id)}
+                    onClick={() => chooseObjective(id)}
                   >
                     <strong>{title}</strong>
                   </button>
                 ))}
               </div>
-              <strong className="onboarding-mini-title">Canais prioritários</strong>
+              <strong className="onboarding-mini-title">2. Onde você quer postar?</strong>
               <div className="onboarding-channel-grid compact">
                 {channelOptions.map((item) => (
                   <button
@@ -580,26 +515,9 @@ export default function SmartOnboardingWorkspace() {
                   </button>
                 ))}
               </div>
-              <div className="onboarding-form two-columns onboarding-reality">
-                <label className="field-wide">
-                  Quem pode aparecer? <span>(opcional)</span>
-                  <input value={people} onChange={(e) => setPeople(e.target.value)} />
-                </label>
-                <label>
-                  Tempo por semana
-                  <select
-                    value={weeklyMinutes}
-                    onChange={(e) => setWeeklyMinutes(Number(e.target.value))}
-                  >
-                    <option value={15}>15 minutos</option>
-                    <option value={30}>30 minutos</option>
-                    <option value={45}>45 minutos</option>
-                    <option value={60}>1 hora</option>
-                    <option value={120}>2 horas</option>
-                  </select>
-                </label>
+              <div className="onboarding-form onboarding-reality">
                 <label className="camera-choice">
-                  <span>Confortável em vídeo?</span>
+                  <span>Você topa aparecer em vídeo de vez em quando?</span>
                   <div>
                     <button
                       type="button"
@@ -613,74 +531,26 @@ export default function SmartOnboardingWorkspace() {
                       className={!comfortableOnCamera ? "selected" : ""}
                       onClick={() => setComfortableOnCamera(false)}
                     >
-                      Ainda não
+                      Prefiro não
                     </button>
                   </div>
                 </label>
-                <label className="field-wide">
-                  Locais/bastidores
-                  <input value={locations} onChange={(e) => setLocations(e.target.value)} />
-                </label>
+              </div>
+              <div className="onboarding-summary">
+                <strong>
+                  A MODO vai montar a primeira semana de posts da{" "}
+                  {selectedBrand?.name || brandName || "sua empresa"}.
+                </strong>
+                <p>Você revisa tudo antes de qualquer coisa ser publicada.</p>
               </div>
               <div className="onboarding-actions">
                 <span />
                 <button
                   className="button button-primary"
-                  disabled={!objectives.length || !channels.length}
-                  onClick={() => setStep(3)}
-                >
-                  Última confirmação
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div>
-              <div className="onboarding-heading">
-                <small>MATÉRIA-PRIMA</small>
-                <h2>Confirme o que a MODO já pode usar.</h2>
-                <p>O que veio do scan já aparece preenchido.</p>
-              </div>
-              <div className="onboarding-form">
-                <label>
-                  Produtos ou serviços
-                  <textarea value={offers} onChange={(e) => setOffers(e.target.value)} />
-                </label>
-                <label>
-                  Cases, resultados e provas
-                  <textarea
-                    value={proof}
-                    onChange={(e) => setProof(e.target.value)}
-                    placeholder="Somente fatos reais."
-                  />
-                </label>
-                <label>
-                  Dúvidas e objeções
-                  <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} />
-                </label>
-                <label>
-                  Restrições e observações
-                  <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-                </label>
-              </div>
-              <div className="onboarding-summary">
-                <strong>
-                  Pronto para gerar o primeiro plano de{" "}
-                  {selectedBrand?.name || brandName || "sua marca"}.
-                </strong>
-                <p>A Base continua editável e melhora com aprovações, revisões e performance.</p>
-              </div>
-              <div className="onboarding-actions">
-                <button className="button button-outline" onClick={() => setStep(2)}>
-                  Voltar
-                </button>
-                <button
-                  className="button button-primary"
-                  disabled={saving}
+                  disabled={saving || !objectives.length || !channels.length}
                   onClick={() => void finishOnboarding()}
                 >
-                  {saving ? "Criando plano..." : "Gerar meu primeiro plano"}
+                  {saving ? "Montando sua semana..." : "Montar minha primeira semana"}
                 </button>
               </div>
             </div>

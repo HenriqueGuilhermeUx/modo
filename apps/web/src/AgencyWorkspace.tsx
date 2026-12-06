@@ -1,7 +1,7 @@
 import { nicheLabels, type Dashboard, type Niche } from "@modo/contracts";
 import type { ContentRequest } from "@modo/contracts/content";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { createAgencyApprovalLink, type AgencyApprovalLink } from "./agency-api";
+import { createAgencyApprovalLink, launchNexOffice, type AgencyApprovalLink } from "./agency-api";
 import {
   createBrand,
   getDashboard,
@@ -68,6 +68,8 @@ export default function AgencyWorkspace() {
   const [copiedApproval, setCopiedApproval] = useState(false);
   const [error, setError] = useState("");
   const [showClientForm, setShowClientForm] = useState(false);
+  const [nexofficeOpening, setNexofficeOpening] = useState(false);
+  const [nexofficeError, setNexofficeError] = useState("");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -192,6 +194,23 @@ export default function AgencyWorkspace() {
     if (!approvalShare) return;
     await navigator.clipboard.writeText(approvalShare.approvalUrl);
     setCopiedApproval(true);
+  }
+
+  async function openNexOffice() {
+    // Open the tab synchronously so the browser does not block it after the await.
+    const tab = window.open("about:blank", "_blank");
+    setNexofficeOpening(true);
+    setNexofficeError("");
+    try {
+      const launch = await launchNexOffice();
+      if (tab) tab.location.href = launch.url;
+      else window.location.assign(launch.url);
+    } catch (err) {
+      tab?.close();
+      setNexofficeError(err instanceof Error ? err.message : "Não foi possível abrir a gestão agora.");
+    } finally {
+      setNexofficeOpening(false);
+    }
   }
 
   async function handleLogout() {
@@ -396,7 +415,11 @@ export default function AgencyWorkspace() {
           <a href="/app/planos?mode=agency">
             <span>◇</span> Plano
           </a>
+          <button type="button" className="agency-ws-nexoffice" onClick={openNexOffice} disabled={nexofficeOpening}>
+            <span>▤</span> {nexofficeOpening ? "Abrindo gestão…" : "Gestão · contratos e cobrança"}
+          </button>
         </nav>
+        {nexofficeError && <div className="agency-ws-error agency-ws-nexoffice-error">{nexofficeError}</div>}
         <div className="agency-ws-account">
           <strong>{dashboard.user.name}</strong>
           <span>{dashboard.user.email}</span>

@@ -87,3 +87,14 @@ export async function requestAgencyContentRevision(
   );
   return parse<AgencyApprovalItem>(response);
 }
+
+export type NexOfficeLaunch = { url: string; expiresAt: string; created: boolean; pack: string | null };
+
+/** Opens the agency back-office (NexOffice, pack agency) with a one-time handoff link. */
+export async function launchNexOffice(): Promise<NexOfficeLaunch> {
+  const response = await fetch(`${API_URL}/api/v1/nexoffice/launch`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${getSessionToken() || ""}` },
+  });
+  return parse<NexOfficeLaunch>(response);
+}

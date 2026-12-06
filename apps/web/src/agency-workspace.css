@@ -272,6 +272,27 @@
   width: 20px;
   text-align: center;
 }
+.agency-ws-sidebar nav .agency-ws-nexoffice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(120, 170, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(61, 107, 255, 0.14);
+  color: #dbe6ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.agency-ws-sidebar nav .agency-ws-nexoffice:hover { background: rgba(61, 107, 255, 0.26); color: #fff; }
+.agency-ws-sidebar nav .agency-ws-nexoffice:disabled { opacity: 0.6; cursor: progress; }
+.agency-ws-sidebar nav .agency-ws-nexoffice span { width: 20px; text-align: center; }
+.agency-ws-nexoffice-error { margin: 8px 0 0; font-size: 12px; }
 .agency-ws-account {
   margin-top: auto;
   padding: 18px 8px 4px;

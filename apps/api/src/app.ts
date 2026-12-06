@@ -664,6 +664,15 @@ export async function createApp(options: CreateAppOptions) {
     ) {
       return reply.code(error.statusCode).send({ code: error.code, message: error.message });
     }
+    // Erros do próprio Fastify com status 4xx (JSON inválido, corpo grande demais...)
+    // mantêm o status em vez de virar 500.
+    const clientStatus = (error as { statusCode?: unknown }).statusCode;
+    if (typeof clientStatus === "number" && clientStatus >= 400 && clientStatus < 500) {
+      return reply.code(clientStatus).send({
+        code: "INVALID_REQUEST",
+        message: "Não foi possível ler os dados enviados.",
+      });
+    }
     const message = error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
     const name = error instanceof Error ? error.name : "UnknownError";
     const validation =

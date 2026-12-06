@@ -104,6 +104,21 @@ function callbackSecret(request: FastifyRequest) {
 
 export async function createApp(options: CreateAppOptions) {
   const app = Fastify({ logger: options.logger ?? false });
+  // O app às vezes manda POST/PUT sem corpo com content-type JSON (ex.: gerar o plano
+  // da semana). O parser padrão do Fastify recusa com 400; aqui, corpo vazio vira {}.
+  // Mantém o parser padrão do Fastify (mesmas opções de proteção contra __proto__).
+  const defaultJsonParser = app.getDefaultJsonParser("error", "ignore");
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
+    const text = typeof body === "string" ? body : body.toString("utf8");
+    if (!text.trim()) return done(null, {});
+    return defaultJsonParser(request, text, (error, value) => {
+      if (error) {
+        (error as Error & { statusCode?: number }).statusCode ??= 400;
+        return done(error, undefined);
+      }
+      return done(null, value);
+    });
+  });
   const diagnostics = new DiagnosticService(options.provider);
   const leads = new LeadService();
   const marketIntelligence = new MarketIntelligenceService({
@@ -648,6 +663,15 @@ export async function createApp(options: CreateAppOptions) {
       error instanceof CreativeIntelligenceError
     ) {
       return reply.code(error.statusCode).send({ code: error.code, message: error.message });
+    }
+    // Erros do próprio Fastify com status 4xx (JSON inválido, corpo grande demais...)
+    // mantêm o status em vez de virar 500.
+    const clientStatus = (error as { statusCode?: unknown }).statusCode;
+    if (typeof clientStatus === "number" && clientStatus >= 400 && clientStatus < 500) {
+      return reply.code(clientStatus).send({
+        code: "INVALID_REQUEST",
+        message: "Não foi possível ler os dados enviados.",
+      });
     }
     const message = error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
     const name = error instanceof Error ? error.name : "UnknownError";

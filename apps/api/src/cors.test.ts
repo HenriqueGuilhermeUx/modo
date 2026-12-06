@@ -33,3 +33,40 @@ describe("CORS", () => {
     },
   );
 });
+
+describe("corpo JSON vazio", () => {
+  it("aceita POST com content-type JSON e corpo vazio", async () => {
+    app = await createApp({
+      provider: new DemoDiagnosticProvider(0),
+      diagnosticProviderName: "demo",
+      logger: false,
+      allowedOrigins: ["https://trymodo.com.br"],
+    });
+    app.post("/__test/empty-json", async (request) => ({ body: request.body }));
+    const response = await app.inject({
+      method: "POST",
+      url: "/__test/empty-json",
+      headers: { "content-type": "application/json" },
+      payload: "",
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ body: {} });
+  });
+
+  it("continua recusando JSON inválido", async () => {
+    app = await createApp({
+      provider: new DemoDiagnosticProvider(0),
+      diagnosticProviderName: "demo",
+      logger: false,
+      allowedOrigins: ["https://trymodo.com.br"],
+    });
+    app.post("/__test/bad-json", async () => ({ ok: true }));
+    const response = await app.inject({
+      method: "POST",
+      url: "/__test/bad-json",
+      headers: { "content-type": "application/json" },
+      payload: "{nope",
+    });
+    expect(response.statusCode).toBe(400);
+  });
+});

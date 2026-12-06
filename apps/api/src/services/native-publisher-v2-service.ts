@@ -1431,7 +1431,10 @@ export class NativePublisherV2Service {
       url.searchParams.set("access_token", token);
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
       const payload = (await response.json().catch(() => ({}))) as any;
-      if (!response.ok) return {};
+      if (!response.ok) {
+        logMetricsError("instagram", publication.id, response.status, payload);
+        return {};
+      }
       return this.insightArray(payload.data);
     }
     if (publication.provider === "threads") {
@@ -1449,14 +1452,21 @@ export class NativePublisherV2Service {
       const url = new URL(
         `https://graph.facebook.com/${version}/${encodeURIComponent(publication.providerPostId!)}`,
       );
-      url.searchParams.set("fields", "shares,likes.summary(true),comments.summary(true)");
+      // Nas Páginas novas, curtidas de post vêm por "reactions"; "likes" pode falhar.
+      url.searchParams.set(
+        "fields",
+        "shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)",
+      );
       url.searchParams.set("access_token", token);
       const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
       const payload = (await response.json().catch(() => ({}))) as any;
-      if (!response.ok) return {};
+      if (!response.ok) {
+        logMetricsError("facebook", publication.id, response.status, payload);
+        return {};
+      }
       return {
         shares: metricValue(payload.shares?.count),
-        likes: metricValue(payload.likes?.summary?.total_count),
+        likes: metricValue(payload.reactions?.summary?.total_count),
         comments: metricValue(payload.comments?.summary?.total_count),
       };
     }
@@ -1527,4 +1537,20 @@ export class NativePublisherV2Service {
       await this.refreshAnalytics(row.organization_id, row.id).catch(() => undefined);
     }
   }
+}
+
+// Registra o erro da Meta ao ler métricas, sem token nem URL, para diagnóstico.
+function logMetricsError(provider: string, publicationId: string, status: number, payload: any) {
+  const error = payload?.error ?? {};
+  console.warn(
+    `[modo-metrics] ${JSON.stringify({
+      provider,
+      publicationId,
+      status,
+      code: error.code ?? null,
+      subcode: error.error_subcode ?? null,
+      type: error.type ?? null,
+      message: typeof error.message === "string" ? error.message.slice(0, 300) : null,
+    })}`,
+  );
 }

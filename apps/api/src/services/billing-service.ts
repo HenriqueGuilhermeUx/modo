@@ -49,6 +49,7 @@ function unlimitedUsage(usage: BillingUsage): BillingUsage {
       maxUsers: 1_000,
       maxCarouselsPerMonth: UNLIMITED_CREDIT_BALANCE,
       maxShortVideoScriptsPerMonth: UNLIMITED_CREDIT_BALANCE,
+      avatarVideosPerMonth: UNLIMITED_CREDIT_BALANCE,
       includedRevisionCycles: 100,
     },
   };

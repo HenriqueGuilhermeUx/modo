@@ -4,6 +4,7 @@ import { DemoDiagnosticProvider } from "./providers/demo-diagnostic-provider.js"
 import { N8nDiagnosticProvider } from "./providers/n8n-diagnostic-provider.js";
 import { OpenAiDiagnosticProvider } from "./providers/openai-diagnostic-provider.js";
 import { registerAgencyApprovalRoutes } from "./routes/agency-approval-routes.js";
+import { registerAvatarVideoRoutes } from "./routes/avatar-video-routes.js";
 import { registerHumanOperationsRoutes } from "./routes/human-operations-routes.js";
 import { registerMetricoolRoutes } from "./routes/metricool-routes.js";
 import { registerNativeLinkedInV2Routes } from "./routes/native-linkedin-v2-routes.js";
@@ -295,6 +296,23 @@ await app.register(async (scope) => {
     videoImageModel: config.VIDEO_IMAGE_MODEL,
     videoImageQuality: config.VIDEO_IMAGE_QUALITY,
     pexelsApiKey: config.PEXELS_API_KEY,
+  });
+});
+
+await app.register(async (scope) => {
+  let heygenAvatarIds: Record<string, string> | undefined;
+  try {
+    heygenAvatarIds = config.HEYGEN_AVATAR_IDS_JSON
+      ? (JSON.parse(config.HEYGEN_AVATAR_IDS_JSON) as Record<string, string>)
+      : undefined;
+  } catch {
+    scope.log.warn("HEYGEN_AVATAR_IDS_JSON inválido — apresentadores de avatar sem mapeamento.");
+  }
+  await registerAvatarVideoRoutes(scope, {
+    databaseUrl: config.DATABASE_URL,
+    databaseSsl: config.DATABASE_SSL,
+    heygenApiKey: config.HEYGEN_API_KEY || undefined,
+    heygenAvatarIds,
   });
 });
 

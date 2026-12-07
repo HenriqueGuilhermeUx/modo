@@ -3,7 +3,7 @@ const agencyPlans = [
     slug: "agency_professional",
     name: "MODO Agência",
     price: "397",
-    audience: "Para social medias e agências pequenas.",
+    audience: "Para publicitários e criadores freelancers que atendem vários clientes.",
     clients: "5 marcas incluídas",
     featured: true,
     features: [
@@ -20,7 +20,7 @@ const agencyPlans = [
     slug: "agency-pro",
     name: "Agência sob medida",
     price: "Sob consulta",
-    audience: "Para carteiras maiores que precisam de implantação assistida.",
+    audience: "Para parceiros freelancers com carteiras maiores que precisam de implantação assistida.",
     clients: "Mais de 15 marcas",
     features: [
       "Capacidade acima do plano Agência",
@@ -133,10 +133,10 @@ export default function AgencyLanding() {
         <section className="agency-hero agency-container">
           <div className="agency-hero-copy">
             <div className="agency-eyebrow">
-              <span /> PARA AGÊNCIAS, SOCIAL MEDIAS E PUBLICITÁRIOS
+              <span /> PARA PUBLICITÁRIOS, CRIADORES FREELANCERS E SOCIAL MEDIAS
             </div>
             <h1>
-              Um cérebro de marketing <strong>para cada cliente da sua agência.</strong>
+              Um cérebro de marketing <strong>para cada cliente que você atende.</strong>
             </h1>
             <p>
               Centralize estratégia, memória, criação, aprovação, publicação e aprendizado em um
@@ -249,7 +249,7 @@ export default function AgencyLanding() {
           <div className="agency-section-heading">
             <div className="agency-section-kicker">O QUE MUDA NA PRÁTICA</div>
             <h2>
-              Atenda mais contas sem transformar sua agência em{" "}
+              Atenda mais contas sem transformar seu trabalho em{" "}
               <strong>fábrica de conteúdo genérico.</strong>
             </h2>
           </div>
@@ -402,7 +402,7 @@ export default function AgencyLanding() {
 
         <section className="agency-roi agency-container">
           <div className="agency-roi-copy">
-            <div className="agency-section-kicker">A CONTA PRECISA FECHAR PARA A AGÊNCIA</div>
+            <div className="agency-section-kicker">A CONTA PRECISA FECHAR PARA VOCÊ</div>
             <h2>Se a MODO economizar horas por cliente, ela já se paga.</h2>
             <p>
               O ganho maior aparece quando a mesma equipe consegue atender mais contas com
@@ -430,7 +430,7 @@ export default function AgencyLanding() {
           <div className="agency-container agency-final-grid">
             <div>
               <div className="agency-section-kicker light">SUA CRIATIVIDADE, MULTIPLICADA</div>
-              <h2>Transforme a MODO no coração operacional da sua agência.</h2>
+              <h2>Transforme a MODO no coração operacional do seu trabalho.</h2>
               <p>Um cliente por vez. Um cérebro por marca. Uma operação cada vez melhor.</p>
             </div>
             <button
@@ -450,7 +450,7 @@ export default function AgencyLanding() {
           <span>AGENCY</span>
         </a>
         <p>
-          Infraestrutura criativa e operacional para agências, social medias e publicitários
+          Infraestrutura criativa e operacional para publicitários, criadores freelancers e social medias
           independentes.
         </p>
         <div>

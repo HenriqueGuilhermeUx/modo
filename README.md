@@ -129,8 +129,8 @@ INSTAGRAM_CLIENT_ID=
 INSTAGRAM_CLIENT_SECRET=
 INSTAGRAM_REDIRECT_URI=https://modo-api-3m10.onrender.com/api/v1/instagram/callback
 INSTAGRAM_TOKEN_ENCRYPTION_SECRET=
-INSTAGRAM_SCOPES=instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments
-INSTAGRAM_API_VERSION=v21.0
+INSTAGRAM_SCOPES=instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights
+INSTAGRAM_API_VERSION=v25.0
 INSTAGRAM_GRAPH_BASE_URL=https://graph.instagram.com
 REVIEWER_TEST_PASSWORD=
 ```

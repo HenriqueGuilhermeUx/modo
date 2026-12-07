@@ -17,6 +17,10 @@ import {
   ContentRevisionRequestSchema,
 } from "@modo/contracts/content";
 import { WooviCheckoutRequestSchema } from "@modo/contracts/payment";
+import {
+  StripeCheckoutRequestSchema,
+  StripeCheckoutResponseSchema,
+} from "@modo/contracts/payment";
 import Fastify, { type FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import type { DiagnosticProvider } from "./providers/diagnostic-provider.js";
@@ -25,6 +29,7 @@ import { registerCanvaRoutes } from "./routes/canva-routes.js";
 import { registerCreativeIntelligenceRoutes } from "./routes/creative-intelligence-routes.js";
 import { registerInstagramRoutes } from "./routes/instagram-routes.js";
 import { registerMarketIntelligenceRoutes } from "./routes/market-intelligence-routes.js";
+import { registerMuseConnectorRoutes } from "./routes/muse-connector-routes.js";
 import { registerOpenAiAdsRoutes } from "./routes/openai-ads-routes.js";
 import { registerPlatformAdminRoutes } from "./routes/platform-admin-routes.js";
 import { registerSourceRoutes } from "./routes/source-routes.js";
@@ -47,6 +52,10 @@ import { LeadService } from "./services/lead-service.js";
 import { MarketIntelligenceService } from "./services/market-intelligence-service.js";
 import { PaymentError, PaymentService } from "./services/payment-service.js";
 import { PlatformAdminError, PlatformAdminService } from "./services/platform-admin-service.js";
+import {
+  StripePaymentError,
+  StripePaymentService,
+} from "./services/stripe-payment-service.js";
 
 export interface CreateAppOptions {
   provider: DiagnosticProvider;
@@ -60,6 +69,10 @@ export interface CreateAppOptions {
   paymentsProvider?: "disabled" | "woovi";
   wooviAppId?: string;
   wooviWebhookAuthorization?: string;
+  stripeSecretKey?: string;
+  stripeWebhookSecret?: string;
+  stripePriceIdsJson?: string;
+  stripeTrialDays?: number;
   contentProvider?: "native" | "openai" | "demo" | "n8n";
   contentWebhookUrl?: string;
   contentSecret?: string;
@@ -110,6 +123,9 @@ export async function createApp(options: CreateAppOptions) {
   const defaultJsonParser = app.getDefaultJsonParser("error", "ignore");
   app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
     const text = typeof body === "string" ? body : body.toString("utf8");
+    // Corpo bruto guardado para verificar a assinatura HMAC do webhook Stripe.
+    // Os outros webhooks não usam rawBody e seguem intactos.
+    (request as unknown as { rawBody?: string }).rawBody = text;
     if (!text.trim()) return done(null, {});
     return defaultJsonParser(request, text, (error, value) => {
       if (error) {
@@ -199,6 +215,19 @@ export async function createApp(options: CreateAppOptions) {
     databaseSsl: options.databaseSsl,
     discounts: admin,
   });
+  // Stripe é aditivo ao Pix/Woovi: habilitado só por STRIPE_SECRET_KEY, sem
+  // mudar PAYMENTS_PROVIDER. Sem Postgres, o lookup abaixo impede duplicar
+  // Pix + cartão no modo memória (com Postgres a tabela já é compartilhada).
+  const stripePayments = new StripePaymentService({
+    secretKey: options.stripeSecretKey,
+    webhookSecret: options.stripeWebhookSecret,
+    priceIdsJson: options.stripePriceIdsJson,
+    trialDays: options.stripeTrialDays,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+    publicWebUrl: options.publicWebUrl,
+    openSubscriptionLookup: (accountId) => payments.findOpenSubscriptionInfo(accountId),
+  });
 
   await billing.initialize();
   await auth.initialize();
@@ -208,6 +237,7 @@ export async function createApp(options: CreateAppOptions) {
   await canva.initialize();
   await instagram.initialize();
   await payments.initialize();
+  await stripePayments.initialize();
   await admin.initialize();
   app.addHook("onClose", async () => {
     await Promise.all([
@@ -219,6 +249,7 @@ export async function createApp(options: CreateAppOptions) {
       canva.close(),
       instagram.close(),
       payments.close(),
+      stripePayments.close(),
       admin.close(),
     ]);
   });
@@ -250,6 +281,11 @@ export async function createApp(options: CreateAppOptions) {
   });
   await registerActivationRoutes(app, { auth, activation });
   await registerCreativeIntelligenceRoutes(app, {
+    auth,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
+  await registerMuseConnectorRoutes(app, {
     auth,
     databaseUrl: options.databaseUrl,
     databaseSsl: options.databaseSsl,
@@ -300,6 +336,7 @@ export async function createApp(options: CreateAppOptions) {
     weeklyAgenda: "enabled",
     platformAdmin: admin.enabled ? "enabled" : "disabled",
     paymentsProvider: payments.enabled ? "woovi" : "disabled",
+    stripePayments: stripePayments.enabled ? "configured" : "not_configured",
   }));
 
   // Video Lab BFF: sessions, subscription and credits are enforced by MODO.
@@ -563,11 +600,73 @@ export async function createApp(options: CreateAppOptions) {
     },
   );
 
+  app.post(
+    "/api/v1/payments/stripe/checkout",
+    { config: { rateLimit: { max: 6, timeWindow: "15 minutes" } } },
+    async (request, reply) => {
+      const context = await auth.authenticate(bearerToken(request));
+      const input = StripeCheckoutRequestSchema.parse(request.body);
+      const result = await stripePayments.createCheckout(
+        context.organization.id,
+        input.plan,
+        context.user.email,
+      );
+      return reply.code(201).send(StripeCheckoutResponseSchema.parse(result));
+    },
+  );
+
   app.post("/api/v1/payments/cancel", async (request) => {
     const context = await auth.authenticate(bearerToken(request));
+    // Despacha por provider: a assinatura aberta manda (Woovi ou Stripe).
+    // latestPaymentProvider não enxerga assinaturas Stripe no modo memória
+    // (cada serviço tem seu mapa), então consulta o Stripe como fallback.
+    const provider =
+      (await payments.latestPaymentProvider(context.organization.id)) ??
+      ((await stripePayments.findOpenSubscription(context.organization.id)) ? "stripe" : null);
+    if (provider === "stripe") {
+      const result = await stripePayments.cancelLatest(context.organization.id);
+      const usage = await billing.setStatus(context.organization.id, "canceled");
+      return { ...result, usage };
+    }
     const result = await payments.cancelLatest(context.organization.id);
     const usage = await billing.setStatus(context.organization.id, "canceled");
     return { ...result, usage };
+  });
+
+  app.post("/api/v1/payments/stripe/webhook", async (request, reply) => {
+    const rawBody = (request as unknown as { rawBody?: string }).rawBody ?? "";
+    const signature = String(request.headers["stripe-signature"] || "");
+    stripePayments.verifyWebhookSignature(rawBody, signature);
+    const lifecycle = await stripePayments.processWebhookEvent(
+      request.body as Record<string, unknown>,
+    );
+
+    try {
+      if (lifecycle?.action === "paid") {
+        await billing.applyPaidCycle(lifecycle.accountId, lifecycle.plan, lifecycle.eventKey);
+      } else if (lifecycle?.action === "retrying") {
+        await billing.setStatus(lifecycle.accountId, "retrying");
+      } else if (lifecycle?.action === "suspend") {
+        await billing.setStatus(lifecycle.accountId, "suspended");
+      } else if (lifecycle?.action === "cancel") {
+        await billing.setStatus(lifecycle.accountId, "canceled");
+      }
+    } catch (error) {
+      if (lifecycle) await stripePayments.releaseEvent(lifecycle.eventKey);
+      throw error;
+    }
+
+    if (lifecycle) {
+      request.log.info(
+        {
+          accountId: lifecycle.accountId,
+          plan: lifecycle.plan,
+          action: lifecycle.action,
+        },
+        "Ciclo de assinatura MODO atualizado via Stripe",
+      );
+    }
+    return reply.code(200).send();
   });
 
   app.post("/api/v1/payments/woovi/webhook", async (request, reply) => {
@@ -658,6 +757,7 @@ export async function createApp(options: CreateAppOptions) {
       error instanceof BillingError ||
       error instanceof AuthError ||
       error instanceof PaymentError ||
+      error instanceof StripePaymentError ||
       error instanceof ContentError ||
       error instanceof ContentAutomationError ||
       error instanceof CreativeIntelligenceError

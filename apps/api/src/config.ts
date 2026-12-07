@@ -75,6 +75,10 @@ const ConfigSchema = z
     PAYMENTS_PROVIDER: z.enum(["disabled", "woovi"]).default("disabled"),
     WOOVI_APP_ID: optionalTrimmedString,
     WOOVI_WEBHOOK_AUTHORIZATION: optionalTrimmedString,
+    STRIPE_SECRET_KEY: optionalTrimmedString,
+    STRIPE_WEBHOOK_SECRET: optionalTrimmedString,
+    STRIPE_PRICE_IDS_JSON: optionalTrimmedString,
+    STRIPE_TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(7),
     REVIEWER_TEST_PASSWORD: optionalTrimmedString,
     RESEND_API_KEY: optionalTrimmedString,
     HUMAN_SUPPORT_EMAIL_FROM: optionalTrimmedString,
@@ -105,7 +109,7 @@ const ConfigSchema = z
       z
         .string()
         .default(
-          "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments",
+          "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights",
         ),
     ),
     INSTAGRAM_API_VERSION: z.preprocess(emptyToUndefined, z.string().default("v25.0")),
@@ -236,6 +240,38 @@ const ConfigSchema = z
         });
       }
     }
+
+    // Stripe é aditivo ao Pix/Woovi e não muda PAYMENTS_PROVIDER: basta a
+    // chave secreta presente para habilitar o checkout por cartão.
+    if (values.STRIPE_SECRET_KEY) {
+      if (!values.STRIPE_WEBHOOK_SECRET) {
+        context.addIssue({
+          code: "custom",
+          path: ["STRIPE_WEBHOOK_SECRET"],
+          message: "Informe o segredo do webhook Stripe quando STRIPE_SECRET_KEY estiver presente.",
+        });
+      }
+      if (!values.STRIPE_PRICE_IDS_JSON) {
+        context.addIssue({
+          code: "custom",
+          path: ["STRIPE_PRICE_IDS_JSON"],
+          message: "Informe STRIPE_PRICE_IDS_JSON (mapa plano -> price_id) quando STRIPE_SECRET_KEY estiver presente.",
+        });
+      } else {
+        try {
+          const parsed = JSON.parse(values.STRIPE_PRICE_IDS_JSON);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error("invalid");
+          }
+        } catch {
+          context.addIssue({
+            code: "custom",
+            path: ["STRIPE_PRICE_IDS_JSON"],
+            message: "STRIPE_PRICE_IDS_JSON deve ser um JSON válido (mapa plano -> price_id).",
+          });
+        }
+      }
+    }
   });
 
 const parsed = ConfigSchema.parse(process.env);
@@ -261,6 +297,9 @@ export const config = {
   INSTAGRAM_CLIENT_SECRET: parsed.INSTAGRAM_CLIENT_SECRET ?? "",
   INSTAGRAM_TOKEN_ENCRYPTION_SECRET: parsed.INSTAGRAM_TOKEN_ENCRYPTION_SECRET ?? "",
   POSTIZ_API_KEY: parsed.POSTIZ_API_KEY ?? "",
+  STRIPE_SECRET_KEY: parsed.STRIPE_SECRET_KEY ?? "",
+  STRIPE_WEBHOOK_SECRET: parsed.STRIPE_WEBHOOK_SECRET ?? "",
+  STRIPE_PRICE_IDS_JSON: parsed.STRIPE_PRICE_IDS_JSON ?? "",
   allowedOrigins: parsed.ALLOWED_ORIGINS.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),

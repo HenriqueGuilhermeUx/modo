@@ -189,7 +189,7 @@ export class InstagramService {
   get scopes() {
     return (
       this.options.scopes ||
-      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments"
+      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights"
     )
       .split(/[\s,]+/)
       .map((scope) => scope.trim())
@@ -197,7 +197,7 @@ export class InstagramService {
   }
 
   get apiVersion() {
-    const version = stringValue(this.options.apiVersion) || "v21.0";
+    const version = stringValue(this.options.apiVersion) || "v25.0";
     return version.startsWith("v") ? version : `v${version}`;
   }
 

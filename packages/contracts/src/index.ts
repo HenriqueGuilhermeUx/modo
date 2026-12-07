@@ -225,7 +225,10 @@ export const planEntitlements: Record<PlanSlug, PlanEntitlement> = {
     analytics: true,
     customApprovalFlows: true,
   },
-  // MODO Agência: tudo do Presença por marca, 5 marcas, aprovação do cliente por link, vários usuários.
+  // MODO Agência (público: publicitários e criadores freelancers que atendem
+  // vários clientes — marketplace de parceiros; NÃO é para agências grandes,
+  // pelo menos neste momento): tudo do Presença por marca, 5 marcas,
+  // aprovação do cliente por link, vários usuários. Marca extra: R$ 59/mês.
   agency_professional: {
     priceCents: 39700,
     monthlyCredits: 140,
@@ -240,6 +243,8 @@ export const planEntitlements: Record<PlanSlug, PlanEntitlement> = {
     analytics: true,
     customApprovalFlows: true,
   },
+  // Carteiras maiores (15 marcas) — mantido para compatibilidade; não está
+  // na vitrine no momento (foco em freelancers/parceiros).
   agency_studio: {
     priceCents: 49900,
     monthlyCredits: 180,
@@ -253,6 +258,8 @@ export const planEntitlements: Record<PlanSlug, PlanEntitlement> = {
     analytics: true,
     customApprovalFlows: true,
   },
+  // Carteira grande (40 marcas) — mantido para compatibilidade; não está
+  // na vitrine no momento (foco em freelancers/parceiros).
   agency: {
     priceCents: 99900,
     monthlyCredits: 480,

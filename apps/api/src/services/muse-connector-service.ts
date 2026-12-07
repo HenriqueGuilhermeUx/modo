@@ -49,6 +49,7 @@ type ApiKeyRow = {
   name: string;
   key_hash: string;
   key_prefix: string;
+  key_last4: string | null;
   scopes: string[];
   created_at: Date;
   last_used_at: Date | null;
@@ -63,6 +64,8 @@ function mapKey(row: ApiKeyRow): StoredKey {
     organizationId: row.organization_id,
     name: row.name,
     keyPrefix: row.key_prefix,
+    // Chaves criadas antes do key_last4 ficam com "" até serem recriadas.
+    keyLast4: row.key_last4 ?? "",
     scopes: row.scopes as MuseConnectorScope[],
     createdAt: row.created_at.toISOString(),
     lastUsedAt: row.last_used_at?.toISOString() ?? null,
@@ -115,6 +118,9 @@ export class MuseConnectorService {
         ON modo_muse_api_keys(organization_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS modo_muse_api_keys_hash_idx
         ON modo_muse_api_keys(key_hash);
+      -- Coluna nova (chaves anteriores ficam com "" até serem recriadas).
+      ALTER TABLE modo_muse_api_keys
+        ADD COLUMN IF NOT EXISTS key_last4 TEXT NOT NULL DEFAULT '';
 
       CREATE TABLE IF NOT EXISTS modo_muse_audit_log (
         id TEXT PRIMARY KEY,
@@ -151,6 +157,7 @@ export class MuseConnectorService {
       organizationId,
       name,
       keyPrefix: apiKey.slice(0, 18),
+      keyLast4: apiKey.slice(-4),
       scopes,
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
@@ -159,9 +166,9 @@ export class MuseConnectorService {
     };
     if (this.pool) {
       await this.pool.query(
-        `INSERT INTO modo_muse_api_keys(id, organization_id, name, key_hash, key_prefix, scopes)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [key.id, organizationId, name, key.keyHash, key.keyPrefix, scopes],
+        `INSERT INTO modo_muse_api_keys(id, organization_id, name, key_hash, key_prefix, key_last4, scopes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [key.id, organizationId, name, key.keyHash, key.keyPrefix, key.keyLast4, scopes],
       );
     } else {
       this.keys.set(key.id, key);
@@ -230,6 +237,16 @@ export class MuseConnectorService {
       keyId: candidate.id,
       scopes: candidate.scopes,
     };
+  }
+
+  /**
+   * Identifica a chave sem validar escopo ou revogação — só para a
+   * auditoria registrar negações com a organização real em vez de
+   * "unknown". Nunca devolve a chave em texto claro nem o hash.
+   */
+  async findKeyContext(apiKey: string): Promise<{ organizationId: string; keyId: string } | null> {
+    const candidate = await this.findByHash(hashKey(apiKey));
+    return candidate ? { organizationId: candidate.organizationId, keyId: candidate.id } : null;
   }
 
   private async findByHash(keyHash: string): Promise<StoredKey | null> {

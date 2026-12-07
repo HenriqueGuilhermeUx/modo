@@ -179,9 +179,27 @@ function FormatStructure({ request }: { request: ContentRequest }) {
 export default function ContentDeliveryPanel({ request }: { request: ContentRequest }) {
   const output = request.output;
   if (!output) return null;
+  // providerRunId denuncia a origem: "native:<id>" = peça montada a partir de
+  // modelo, sem IA; "fallback:openai:<id>" = a IA falhou e o modelo assumiu.
+  // Nos dois casos o conteúdo não pode ser apresentado como geração de IA.
+  const isTemplateFallback = request.providerRunId?.startsWith("fallback:openai:") ?? false;
+  const isTemplateOnly = request.providerRunId?.startsWith("native:") ?? false;
 
   return (
     <div className="delivery-panel">
+      {(isTemplateOnly || isTemplateFallback) && (
+        <div className="delivery-fallback-notice" role="alert">
+          <strong>
+            {isTemplateFallback
+              ? "A IA falhou nesta geração — conteúdo montado a partir de modelo."
+              : "Conteúdo gerado a partir de modelo, sem análise de IA."}
+          </strong>
+          <p>
+            Esta peça foi estruturada a partir do briefing e de um modelo fixo, sem análise de IA da
+            sua marca. Revise texto, provas e chamada antes de aprovar ou publicar.
+          </p>
+        </div>
+      )}
       <section className="delivery-summary-card">
         <div className="delivery-section-heading">
           <div>

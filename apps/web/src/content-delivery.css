@@ -494,3 +494,23 @@
     grid-template-columns: auto 1fr;
   }
 }
+
+/* Aviso de fallback: conteúdo montado a partir de modelo, sem IA. */
+.delivery-fallback-notice {
+  padding: 16px 18px;
+  border: 2px solid #b7791f;
+  border-radius: 16px;
+  background: #fffbeb;
+  color: #5d4a1f;
+}
+.delivery-fallback-notice strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: #92400e;
+}
+.delivery-fallback-notice p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}

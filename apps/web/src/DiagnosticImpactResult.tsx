@@ -4,6 +4,8 @@ import type { FormEvent, RefObject } from "react";
 interface Props {
   result: DiagnosticResult;
   campaigns: Campaign[];
+  /** Provedor que gerou o diagnóstico (GET /health). "demo" = demonstração. */
+  diagnosticProvider?: string | null;
   leadCaptured: boolean;
   leadLoading: boolean;
   name: string;
@@ -37,6 +39,7 @@ const actionType: Record<Campaign["objective"], { verb: string; format: string; 
 export default function DiagnosticImpactResult({
   result,
   campaigns,
+  diagnosticProvider,
   leadCaptured,
   leadLoading,
   name,
@@ -49,12 +52,25 @@ export default function DiagnosticImpactResult({
 }: Props) {
   // Resultados antigos (sem o campo) eram sempre de site lido ou desconhecido.
   const siteWasRead = result.sourceRead !== false;
+  // O provedor "demo" gera o diagnóstico a partir de regras e do segmento,
+  // sem análise de IA — o resultado nunca pode ser apresentado como real.
+  const isDemoResult = diagnosticProvider === "demo";
   const firstCampaign = campaigns[0];
   const additionalCampaigns = campaigns.slice(1);
 
   return (
     <section className="result-section impact-result-section" ref={sectionRef}>
       <div className="container">
+        {isDemoResult && (
+          <div className="demo-fallback-notice" role="alert">
+            <strong>Resultado de demonstração — conecte a IA para análise real.</strong>
+            <p>
+              Esta análise foi gerada pelo provedor de demonstração, a partir de regras e do
+              segmento escolhido, sem análise de IA do seu site. Use como exemplo do formato — os
+              temas e recomendações não refletem uma leitura real da sua marca.
+            </p>
+          </div>
+        )}
         <div className="impact-result-heading">
           <div>
             <div className="section-kicker">A MODO ENCONTROU</div>

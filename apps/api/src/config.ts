@@ -45,6 +45,10 @@ const ConfigSchema = z
     VIDEO_IMAGE_MODEL: z.preprocess(emptyToUndefined, z.string().default("gpt-image-2")),
     VIDEO_IMAGE_QUALITY: z.enum(["low", "medium", "high"]).default("low"),
     PEXELS_API_KEY: optionalTrimmedString,
+    /** Vídeos de avatar (HeyGen, pay-as-you-go). Sem a chave, o avatar fica desabilitado com aviso. */
+    HEYGEN_API_KEY: optionalTrimmedString,
+    /** Mapeamento presenterId -> ID do avatar de estoque na HeyGen (JSON, ex.: {"ana-35":"..."}). */
+    HEYGEN_AVATAR_IDS_JSON: optionalTrimmedString,
     INTELLIGENCE_PROVIDER: z.enum(["queue", "apify", "n8n"]).default("queue"),
     APIFY_API_BASE_URL: z.preprocess(
       emptyToUndefined,
@@ -255,7 +259,8 @@ const ConfigSchema = z
         context.addIssue({
           code: "custom",
           path: ["STRIPE_PRICE_IDS_JSON"],
-          message: "Informe STRIPE_PRICE_IDS_JSON (mapa plano -> price_id) quando STRIPE_SECRET_KEY estiver presente.",
+          message:
+            "Informe STRIPE_PRICE_IDS_JSON (mapa plano -> price_id) quando STRIPE_SECRET_KEY estiver presente.",
         });
       } else {
         try {
@@ -283,6 +288,8 @@ export const config = {
   OPENAI_API_KEY: parsed.OPENAI_API_KEY ?? "",
   OPENAI_ADS_API_KEY: parsed.OPENAI_ADS_API_KEY ?? "",
   PEXELS_API_KEY: parsed.PEXELS_API_KEY ?? "",
+  HEYGEN_API_KEY: parsed.HEYGEN_API_KEY ?? "",
+  HEYGEN_AVATAR_IDS_JSON: parsed.HEYGEN_AVATAR_IDS_JSON ?? "",
   APIFY_API_TOKEN: parsed.APIFY_API_TOKEN ?? "",
   CHANGEDETECTION_API_KEY: parsed.CHANGEDETECTION_API_KEY ?? "",
   SCRAPLING_API_KEY: parsed.SCRAPLING_API_KEY ?? "",

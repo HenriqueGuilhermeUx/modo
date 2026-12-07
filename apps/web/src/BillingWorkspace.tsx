@@ -27,12 +27,12 @@ const planNames: Record<PublicPlanSlug, string> = {
 };
 
 const planDescriptions: Record<PublicPlanSlug, string> = {
-  start: "12 peças e 1 Reel por mês, 2 redes.",
-  presenca: "24 peças e 4 Reels por mês, 4 redes e relatório mensal.",
+  start: "12 peças e 1 Reel por mês, 2 redes, 1 vídeo de avatar por mês.",
+  presenca: "24 peças e 4 Reels por mês, 4 redes, relatório mensal e 2 vídeos de avatar por mês.",
   pro: "Para quem já vende e quer avançar.",
   business: "Para equipes e operações mais complexas.",
   agency_professional:
-    "5 marcas, tudo do Presença por marca (até 20 carrosséis/mês), aprovação por link.",
+    "5 marcas, tudo do Presença por marca (até 20 carrosséis/mês), 1 vídeo de avatar por marca por mês, aprovação por link.",
   agency_studio: "Para microagências e times enxutos.",
   agency: "Para operações com carteira ativa e escala.",
 };
@@ -377,6 +377,11 @@ export default function BillingWorkspace() {
                         {agencyMode ? " (total da conta)" : ""}
                       </li>
                       <li>
+                        {item.avatarVideosPerMonth} vídeo
+                        {item.avatarVideosPerMonth === 1 ? " de avatar" : "s de avatar"} por mês
+                        {agencyMode ? " por marca" : ""}
+                      </li>
+                      <li>
                         {item.maxBrands} {agencyMode ? "cliente(s)" : "marca(s)"}
                       </li>
                       <li>
@@ -427,9 +432,9 @@ export default function BillingWorkspace() {
                     <p>
                       Você terá <strong>7 dias grátis</strong> com todos os créditos do plano{" "}
                       {planNames[plan]}. O cartão é cadastrado na página segura do Stripe e a
-                      primeira cobrança de {price}/mês só acontece ao fim do trial — cancele
-                      antes, pelo painel, e não paga nada. Não pedimos CPF nem endereço aqui: o
-                      Stripe coleta os dados de cobrança.
+                      primeira cobrança de {price}/mês só acontece ao fim do trial — cancele antes,
+                      pelo painel, e não paga nada. Não pedimos CPF nem endereço aqui: o Stripe
+                      coleta os dados de cobrança.
                     </p>
                     <label>
                       E-mail da cobrança
@@ -437,109 +442,111 @@ export default function BillingWorkspace() {
                     </label>
                   </div>
                 ) : (
-                <div className="billing-fields two-columns">
-                  <label>
-                    Nome completo
-                    <input
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    E-mail
-                    <input value={dashboard.user.email} readOnly />
-                  </label>
-                  <label>
-                    CPF ou CNPJ
-                    <input
-                      inputMode="numeric"
-                      value={taxID}
-                      onChange={(event) => setTaxID(event.target.value)}
-                      placeholder="Somente números"
-                      required
-                    />
-                  </label>
-                  <label>
-                    Telefone
-                    <input
-                      inputMode="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="DDD + número"
-                      required
-                    />
-                  </label>
-                  <label>
-                    CEP
-                    <input
-                      inputMode="numeric"
-                      value={zipcode}
-                      onChange={(event) => setZipcode(event.target.value)}
-                      placeholder="Somente números"
-                      required
-                    />
-                  </label>
-                  <label>
-                    Estado
-                    <input
-                      value={state}
-                      onChange={(event) => setState(event.target.value.toUpperCase().slice(0, 2))}
-                      maxLength={2}
-                      placeholder="SP"
-                      required
-                    />
-                  </label>
-                  <label className="field-wide">
-                    Rua
-                    <input
-                      value={street}
-                      onChange={(event) => setStreet(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Número
-                    <input
-                      value={number}
-                      onChange={(event) => setNumber(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Bairro
-                    <input
-                      value={neighborhood}
-                      onChange={(event) => setNeighborhood(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Cidade
-                    <input
-                      value={city}
-                      onChange={(event) => setCity(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Complemento
-                    <input
-                      value={complement}
-                      onChange={(event) => setComplement(event.target.value)}
-                    />
-                  </label>
-                  <label className="field-wide billing-coupon-field">
-                    Cupom de desconto
-                    <input
-                      value={couponCode}
-                      onChange={(event) =>
-                        setCouponCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))
-                      }
-                      placeholder="Ex.: MODO20"
-                    />
-                  </label>
-                </div>
+                  <div className="billing-fields two-columns">
+                    <label>
+                      Nome completo
+                      <input
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      E-mail
+                      <input value={dashboard.user.email} readOnly />
+                    </label>
+                    <label>
+                      CPF ou CNPJ
+                      <input
+                        inputMode="numeric"
+                        value={taxID}
+                        onChange={(event) => setTaxID(event.target.value)}
+                        placeholder="Somente números"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Telefone
+                      <input
+                        inputMode="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="DDD + número"
+                        required
+                      />
+                    </label>
+                    <label>
+                      CEP
+                      <input
+                        inputMode="numeric"
+                        value={zipcode}
+                        onChange={(event) => setZipcode(event.target.value)}
+                        placeholder="Somente números"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Estado
+                      <input
+                        value={state}
+                        onChange={(event) => setState(event.target.value.toUpperCase().slice(0, 2))}
+                        maxLength={2}
+                        placeholder="SP"
+                        required
+                      />
+                    </label>
+                    <label className="field-wide">
+                      Rua
+                      <input
+                        value={street}
+                        onChange={(event) => setStreet(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Número
+                      <input
+                        value={number}
+                        onChange={(event) => setNumber(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Bairro
+                      <input
+                        value={neighborhood}
+                        onChange={(event) => setNeighborhood(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Cidade
+                      <input
+                        value={city}
+                        onChange={(event) => setCity(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Complemento
+                      <input
+                        value={complement}
+                        onChange={(event) => setComplement(event.target.value)}
+                      />
+                    </label>
+                    <label className="field-wide billing-coupon-field">
+                      Cupom de desconto
+                      <input
+                        value={couponCode}
+                        onChange={(event) =>
+                          setCouponCode(
+                            event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""),
+                          )
+                        }
+                        placeholder="Ex.: MODO20"
+                      />
+                    </label>
+                  </div>
                 )}
 
                 <button className="button button-primary button-full" disabled={submitting}>
@@ -591,8 +598,8 @@ export default function BillingWorkspace() {
                   <span>CARTÃO CONFIRMADO</span>
                   <h2>Seu trial de 7 dias começou.</h2>
                   <p>
-                    O cartão foi cadastrado no Stripe e seu ciclo já está sendo liberado. Esta
-                    tela atualizará automaticamente.
+                    O cartão foi cadastrado no Stripe e seu ciclo já está sendo liberado. Esta tela
+                    atualizará automaticamente.
                   </p>
                 </div>
               </section>
@@ -615,8 +622,8 @@ export default function BillingWorkspace() {
                   <h2>Conclua o cadastro do cartão.</h2>
                   <p>
                     Você tem {stripeCheckout.trialDays} dias grátis com os créditos do plano. A
-                    primeira cobrança só acontece ao fim do trial. Depois da confirmação, esta
-                    tela atualizará automaticamente e liberará seu novo ciclo.
+                    primeira cobrança só acontece ao fim do trial. Depois da confirmação, esta tela
+                    atualizará automaticamente e liberará seu novo ciclo.
                   </p>
                 </div>
                 <div className="billing-pending-actions">

@@ -82,7 +82,7 @@ INSTAGRAM_CLIENT_SECRET=
 INSTAGRAM_REDIRECT_URI=https://modo-api-3m10.onrender.com/api/v1/instagram/callback
 INSTAGRAM_PUBLISHER_REDIRECT_URI=https://modo-api-3m10.onrender.com/api/v2/publisher/oauth/instagram/callback
 INSTAGRAM_TOKEN_ENCRYPTION_SECRET=
-INSTAGRAM_SCOPES=instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments
+INSTAGRAM_SCOPES=instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights
 INSTAGRAM_API_VERSION=v25.0
 INSTAGRAM_GRAPH_BASE_URL=https://graph.instagram.com
 ```
@@ -142,8 +142,9 @@ Permissões do produto atual:
 
 - `instagram_business_basic`;
 - `instagram_business_content_publish`;
-- `instagram_business_manage_insights`;
-- `instagram_business_manage_comments` somente enquanto comentários fizerem parte do escopo comercial.
+- `instagram_business_manage_insights`.
+
+`instagram_business_manage_comments` não é solicitado em produção: nenhuma função da MODO depende dessa permissão hoje (ver `docs/META-APP-REVIEW.md` §3).
 
 Gravar um vídeo de revisão mostrando:
 

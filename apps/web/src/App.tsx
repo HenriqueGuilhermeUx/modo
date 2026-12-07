@@ -75,8 +75,8 @@ const pricingPlans: PricingPlan[] = [
     slug: "agency_professional",
     name: "MODO Agência",
     price: "397",
-    audience: "Para social medias e agências pequenas.",
-    description: "Tudo do Presença para cada cliente, com aprovação por link e vários usuários.",
+    audience: "Para publicitários e criadores freelancers que atendem vários clientes.",
+    description: "Apoio, gestão e criação para cada cliente que você atende, com aprovação por link e vários usuários.",
     limits: [
       "5 marcas incluídas",
       "Tudo do Presença por marca",
@@ -226,7 +226,7 @@ export default function App() {
           <a href="#entregas">O que você recebe</a>
           <a href="#para-quem">Para quem</a>
           <a href="#planos">Planos</a>
-          <a href="/agency">Para agências</a>
+          <a href="/agency">Para freelancers e criadores</a>
         </nav>
         <div className="header-actions">
           <a className="header-login" href="/app">
@@ -516,7 +516,7 @@ export default function App() {
             </div>
             <aside>
               <small>CUIDA DE VÁRIAS MARCAS?</small>
-              <h3>Social medias e agências pequenas:</h3>
+              <h3>Publicitários e criadores freelancers:</h3>
               <ul>
                 <li>5 marcas na mesma conta</li>
                 <li>Briefing de cada cliente guardado</li>
@@ -682,7 +682,7 @@ export default function App() {
           <a href="#diagnostico">Analisar minha marca</a>
           <a href="#como-funciona">Como funciona</a>
           <a href="#planos">Planos</a>
-          <a href="/agency">Para agências</a>
+          <a href="/agency">Para freelancers e criadores</a>
         </div>
         <div className="footer-company">
           <strong>Uma solução da Alternative Ventures</strong>

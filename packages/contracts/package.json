@@ -25,7 +25,8 @@
     "./intelligence": {"types": "./src/intelligence.ts", "import": "./dist/intelligence.js"},
     "./strategy-network": {"types": "./src/strategy-network.ts", "import": "./dist/strategy-network.js"},
     "./niche-templates": {"types": "./src/niche-templates.ts", "import": "./dist/niche-templates.js"},
-    "./professional-ethics": {"types": "./src/professional-ethics.ts", "import": "./dist/professional-ethics.js"}
+    "./professional-ethics": {"types": "./src/professional-ethics.ts", "import": "./dist/professional-ethics.js"},
+    "./muse-connector": {"types": "./src/muse-connector.ts", "import": "./dist/muse-connector.js"}
   },
   "files": ["dist"],
   "scripts": {"build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit"},

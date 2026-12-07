@@ -32,8 +32,8 @@ describe("rotas do Instagram", () => {
       instagramRedirectUri: "https://api.example.com/api/v1/instagram/callback",
       instagramEncryptionSecret: TEST_ENCRYPTION_SECRET,
       instagramScopes:
-        "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments",
-      instagramApiVersion: "v21.0",
+        "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights",
+      instagramApiVersion: "v25.0",
       instagramGraphBaseUrl: "https://graph.instagram.com",
     });
     await app.ready();

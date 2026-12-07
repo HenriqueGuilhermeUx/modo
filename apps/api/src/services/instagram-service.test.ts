@@ -25,9 +25,9 @@ function configuredService() {
     redirectUri: "https://api.example.com/api/v1/instagram/callback",
     encryptionSecret: "instagram-token-encryption-secret-with-entropy",
     scopes:
-      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments",
+      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights",
     webUrl: "https://modo.example.com",
-    apiVersion: "v21.0",
+    apiVersion: "v25.0",
     graphBaseUrl: "https://graph.instagram.com",
   });
 }
@@ -64,7 +64,7 @@ describe("InstagramService", () => {
       "https://api.example.com/api/v1/instagram/callback",
     );
     expect(url.searchParams.get("scope")).toBe(
-      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments",
+      "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights",
     );
     expect(url.searchParams.get("state")?.split(".")).toHaveLength(2);
     expect(url.searchParams.get("enable_fb_login")).toBe("0");
@@ -87,30 +87,29 @@ describe("InstagramService", () => {
             "instagram_business_basic",
             "instagram_business_content_publish",
             "instagram_business_manage_insights",
-            "instagram_business_manage_comments",
           ],
         });
       }
       if (url.startsWith("https://graph.instagram.com/access_token?")) {
         return jsonResponse({ access_token: "long-lived-token", expires_in: 5_184_000 });
       }
-      if (url.startsWith("https://graph.instagram.com/v21.0/me?")) {
+      if (url.startsWith("https://graph.instagram.com/v25.0/me?")) {
         return jsonResponse({
           id: "17841499999999999",
           username: "modo_publicacao",
           profile_picture_url: "https://cdn.example.com/profile.jpg",
         });
       }
-      if (url === "https://graph.instagram.com/v21.0/17841499999999999/media") {
+      if (url === "https://graph.instagram.com/v25.0/17841499999999999/media") {
         return jsonResponse({ id: "creation-dynamic-1" });
       }
-      if (url.startsWith("https://graph.instagram.com/v21.0/creation-dynamic-1?")) {
+      if (url.startsWith("https://graph.instagram.com/v25.0/creation-dynamic-1?")) {
         return jsonResponse({ status_code: "FINISHED" });
       }
-      if (url === "https://graph.instagram.com/v21.0/17841499999999999/media_publish") {
+      if (url === "https://graph.instagram.com/v25.0/17841499999999999/media_publish") {
         return jsonResponse({ id: "instagram-post-1" });
       }
-      if (url.startsWith("https://graph.instagram.com/v21.0/instagram-post-1?")) {
+      if (url.startsWith("https://graph.instagram.com/v25.0/instagram-post-1?")) {
         return jsonResponse({
           id: "instagram-post-1",
           permalink: "https://www.instagram.com/p/modo-post-1/",

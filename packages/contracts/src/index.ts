@@ -354,7 +354,7 @@ export type UserPublic = z.infer<typeof UserPublicSchema>;
 export const OrganizationPublicSchema = z.object({
   id: BillingAccountIdSchema,
   name: z.string(),
-  role: z.enum(["owner", "admin", "member"]),
+  role: z.enum(["owner", "admin", "member", "partner"]),
   createdAt: z.string().datetime(),
 });
 export type OrganizationPublic = z.infer<typeof OrganizationPublicSchema>;

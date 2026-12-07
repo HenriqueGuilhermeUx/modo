@@ -17,20 +17,23 @@ import {
   ContentRevisionRequestSchema,
 } from "@modo/contracts/content";
 import { WooviCheckoutRequestSchema } from "@modo/contracts/payment";
-import {
-  StripeCheckoutRequestSchema,
-  StripeCheckoutResponseSchema,
-} from "@modo/contracts/payment";
+import { StripeCheckoutRequestSchema, StripeCheckoutResponseSchema } from "@modo/contracts/payment";
 import Fastify, { type FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import type { DiagnosticProvider } from "./providers/diagnostic-provider.js";
 import { registerActivationRoutes } from "./routes/activation-routes.js";
 import { registerCanvaRoutes } from "./routes/canva-routes.js";
 import { registerCreativeIntelligenceRoutes } from "./routes/creative-intelligence-routes.js";
+import { registerHumanOperationsRoutes } from "./routes/human-operations-routes.js";
 import { registerInstagramRoutes } from "./routes/instagram-routes.js";
 import { registerMarketIntelligenceRoutes } from "./routes/market-intelligence-routes.js";
 import { registerMuseConnectorRoutes } from "./routes/muse-connector-routes.js";
+import { registerMonthlyReportRoutes } from "./routes/monthly-report-routes.js";
+import { registerPartnerPayoutRoutes } from "./routes/partner-payout-routes.js";
+import { registerSupportRequestRoutes } from "./routes/support-request-routes.js";
 import { registerOpenAiAdsRoutes } from "./routes/openai-ads-routes.js";
+import { registerPartnerMarketplaceRoutes } from "./routes/partner-marketplace-routes.js";
+import { registerPartnerRoutes } from "./routes/partner-routes.js";
 import { registerPlatformAdminRoutes } from "./routes/platform-admin-routes.js";
 import { registerSourceRoutes } from "./routes/source-routes.js";
 import { registerStudioRoutes } from "./routes/studio-routes.js";
@@ -46,16 +49,18 @@ import {
 import { ContentAssetService } from "./services/content-asset-service.js";
 import { ContentError, ContentService } from "./services/content-service.js";
 import { CreativeIntelligenceError } from "./services/creative-intelligence-service.js";
+import { HumanOperationsError } from "./services/human-operations-service.js";
 import { DiagnosticService } from "./services/diagnostic-service.js";
 import { InstagramService } from "./services/instagram-service.js";
 import { LeadService } from "./services/lead-service.js";
 import { MarketIntelligenceService } from "./services/market-intelligence-service.js";
+import { PartnerPayoutError, PartnerPayoutService } from "./services/partner-payout-service.js";
 import { PaymentError, PaymentService } from "./services/payment-service.js";
+import { PartnerMarketplaceError } from "./services/partner-marketplace-service.js";
 import { PlatformAdminError, PlatformAdminService } from "./services/platform-admin-service.js";
-import {
-  StripePaymentError,
-  StripePaymentService,
-} from "./services/stripe-payment-service.js";
+import { PartnerService } from "./services/partner-service.js";
+import { StripePaymentError, StripePaymentService } from "./services/stripe-payment-service.js";
+import { SupportRequestError, SupportRequestService } from "./services/support-request-service.js";
 
 export interface CreateAppOptions {
   provider: DiagnosticProvider;
@@ -99,6 +104,16 @@ export interface CreateAppOptions {
   instagramApiVersion?: string;
   instagramGraphBaseUrl?: string;
   publicWebUrl?: string;
+  resendApiKey?: string;
+  humanSupportEmailFrom?: string;
+  humanSupportEmailTo?: string;
+  emailFrom?: string;
+  emailTo?: string;
+  partnerPayoutEncryptionSecret?: string;
+  // Costura de teste (Frente B): permite injetar instâncias já semeadas
+  // dos serviços do marketplace. Em produção, nada é passado.
+  supportRequests?: SupportRequestService;
+  partnerPayouts?: PartnerPayoutService;
 }
 
 function bearerToken(request: FastifyRequest) {
@@ -308,6 +323,73 @@ export async function createApp(options: CreateAppOptions) {
   await registerInstagramRoutes(app, { auth, content, assets, instagram });
   await registerOpenAiAdsRoutes(app, { auth, apiKey: options.openAiAdsApiKey });
   await registerMarketIntelligenceRoutes(app, { auth, service: marketIntelligence });
+  // Candidaturas de parceiro e operações humanas viviam só em server.ts;
+  // sem registro aqui, os testes que sobem só o app não as veem — e o
+  // marketplace precisa da mesma instância do PartnerService (no modo
+  // memória, as candidaturas vivem nela). Registrar duas vezes daria
+  // rota duplicada: server.ts não as registra mais (createApp já o faz).
+  const partnerApplications = new PartnerService({
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
+  await registerPartnerRoutes(app, {
+    service: partnerApplications,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+    resendApiKey: options.resendApiKey,
+    emailFrom: options.emailFrom ?? options.humanSupportEmailFrom,
+    emailTo: options.emailTo ?? options.humanSupportEmailTo,
+    publicWebUrl: options.publicWebUrl,
+  });
+  // Marketplace — Fase B (transbordo) e repasse (Fase D): uma única
+  // instância de cada serviço é compartilhada entre as rotas, para o modo
+  // memória (sem Postgres) não divergir entre módulos.
+  const supportRequests =
+    options.supportRequests ??
+    new SupportRequestService({
+      databaseUrl: options.databaseUrl,
+      databaseSsl: options.databaseSsl,
+    });
+  const partnerPayouts =
+    options.partnerPayouts ??
+    new PartnerPayoutService({
+      databaseUrl: options.databaseUrl,
+      databaseSsl: options.databaseSsl,
+      supportRequests,
+    });
+  await supportRequests.initialize();
+  await partnerPayouts.initialize();
+  app.addHook("onClose", async () => {
+    await Promise.all([supportRequests.close(), partnerPayouts.close()]);
+  });
+  await registerHumanOperationsRoutes(app, {
+    admin,
+    supportRequests,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
+  await registerSupportRequestRoutes(app, { auth, supportRequests });
+  await registerPartnerPayoutRoutes(app, {
+    auth,
+    admin,
+    supportRequests,
+    payouts: partnerPayouts,
+  });
+  await registerMonthlyReportRoutes(app, {
+    auth,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
+  await registerPartnerMarketplaceRoutes(app, {
+    auth,
+    admin,
+    partnerService: partnerApplications,
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+    payoutEncryptionSecret:
+      options.partnerPayoutEncryptionSecret ?? process.env.PARTNER_PAYOUT_ENCRYPTION_SECRET,
+    publicWebUrl: options.publicWebUrl,
+  });
 
   app.get("/health", async () => ({
     status: "ok",
@@ -760,7 +842,12 @@ export async function createApp(options: CreateAppOptions) {
       error instanceof StripePaymentError ||
       error instanceof ContentError ||
       error instanceof ContentAutomationError ||
-      error instanceof CreativeIntelligenceError
+      error instanceof CreativeIntelligenceError ||
+      error instanceof PartnerMarketplaceError ||
+      error instanceof HumanOperationsError ||
+      error instanceof SupportRequestError ||
+      error instanceof PartnerPayoutError ||
+      error instanceof PlatformAdminError
     ) {
       return reply.code(error.statusCode).send({ code: error.code, message: error.message });
     }

@@ -14,12 +14,15 @@ import { ContentAutomationError } from "../services/content-automation-service.j
 import { ContentError } from "../services/content-service.js";
 import { CreativeIntelligenceError } from "../services/creative-intelligence-service.js";
 import { HumanSupportNotifier } from "../services/human-support-notifier.js";
+import { HumanOperationsError } from "../services/human-operations-service.js";
+import { PartnerPayoutError } from "../services/partner-payout-service.js";
 import { PaymentError } from "../services/payment-service.js";
 import { PlatformAdminError } from "../services/platform-admin-service.js";
 import {
   StrategyNetworkError,
   StrategyNetworkService,
 } from "../services/strategy-network-service.js";
+import { SupportRequestError } from "../services/support-request-service.js";
 
 const { Pool: PgPool } = pg;
 
@@ -230,7 +233,10 @@ export async function registerStrategyNetworkRoutes(app: FastifyInstance, option
       error instanceof ContentError ||
       error instanceof ContentAutomationError ||
       error instanceof CreativeIntelligenceError ||
-      error instanceof PlatformAdminError
+      error instanceof PlatformAdminError ||
+      error instanceof HumanOperationsError ||
+      error instanceof SupportRequestError ||
+      error instanceof PartnerPayoutError
     ) {
       return reply.code(error.statusCode).send({ code: error.code, message: error.message });
     }

@@ -6,6 +6,7 @@ import {
   getHumanOperationsOverview,
   listAdminSpecialistApplications,
   listAdminSupportRequests,
+  sendSupportProposal,
   updateAdminSpecialistApplication,
   updateAdminSupportRequest,
 } from "./human-operations-api";
@@ -41,6 +42,93 @@ const typeLabels: Record<string, string> = {
   full_management: "Gestão acompanhada",
   other: "Outro desafio",
 };
+
+/**
+ * Proposta de transbordo (§3.5): valor e prazo enviados ao cliente; sem
+ * aceite, o pedido não avança. A fee do transbordo será definida após o
+ * piloto — o valor aqui é a proposta deste pedido, não uma tabela.
+ * A atribuição ao profissional já existe no seletor "Profissional" acima.
+ */
+function ProposalForm({
+  item,
+  onSent,
+  onError,
+}: {
+  item: AdminSupportRequest;
+  onSent: (message: string) => void;
+  onError: (message: string) => void;
+}) {
+  const [amountReais, setAmountReais] = useState("");
+  const [deadlineDays, setDeadlineDays] = useState("");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function handleSend() {
+    setSending(true);
+    try {
+      const amount = amountReais.trim()
+        ? Math.round(Number(amountReais.replace(",", ".")) * 100)
+        : null;
+      if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+        throw new Error("Informe um valor válido em R$.");
+      }
+      await sendSupportProposal(item.id, {
+        amountCents: amount,
+        deadlineDays: deadlineDays.trim() ? Number(deadlineDays) : null,
+        message: message.trim(),
+      });
+      onSent(`Proposta enviada ao cliente de ${item.brandName}. O pedido aguarda o aceite.`);
+    } catch (caught) {
+      const text = caught instanceof Error ? caught.message : "Não foi possível enviar a proposta.";
+      onError(
+        /not found/i.test(text)
+          ? "O endpoint de proposta (backend Fase B) ainda não está disponível."
+          : text,
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="human-admin-fields">
+      <label>
+        Valor da proposta (R$)
+        <input
+          inputMode="decimal"
+          placeholder="Ex.: 350"
+          value={amountReais}
+          onChange={(event) => setAmountReais(event.target.value)}
+        />
+      </label>
+      <label>
+        Prazo (dias)
+        <input
+          inputMode="numeric"
+          placeholder="Ex.: 5"
+          value={deadlineDays}
+          onChange={(event) => setDeadlineDays(event.target.value)}
+        />
+      </label>
+      <label>
+        Mensagem ao cliente
+        <input
+          placeholder="O que está incluído na proposta"
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        className="button button-small button-primary"
+        disabled={sending}
+        onClick={() => void handleSend()}
+      >
+        {sending ? "Enviando..." : "Enviar proposta"}
+      </button>
+    </div>
+  );
+}
 
 export default function HumanOperationsAdminWorkspace() {
   const [tab, setTab] = useState<Tab>("support");
@@ -315,6 +403,17 @@ export default function HumanOperationsAdminWorkspace() {
                     }}
                   />
                 </label>
+                {item.pricingStatus === "proposal_required" &&
+                  ["triage", "proposal"].includes(item.status) && (
+                    <ProposalForm
+                      item={item}
+                      onSent={(message) => {
+                        setSuccess(message);
+                        void load();
+                      }}
+                      onError={(message) => setError(message)}
+                    />
+                  )}
                 <footer>
                   <span>
                     {item.urgency === "priority" ? "⚑ Prioridade solicitada" : "Fluxo normal"}

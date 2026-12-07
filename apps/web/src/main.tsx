@@ -37,6 +37,7 @@ import "./agency-workspace.css";
 import "./agency-workspace-additions.css";
 import "./agency-approval.css";
 import "./partner.css";
+import "./marketplace.css";
 import "./smartbots.css";
 import "./campaign.css";
 import "./activation.css";

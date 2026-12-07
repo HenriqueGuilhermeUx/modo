@@ -26,8 +26,12 @@ import {
   type ContentRequestCreate,
 } from "@modo/contracts/content";
 import {
+  StripeCheckoutRequestSchema,
+  StripeCheckoutResponseSchema,
   WooviCheckoutRequestSchema,
   WooviCheckoutResponseSchema,
+  type StripeCheckoutRequest,
+  type StripeCheckoutResponse,
   type WooviCheckoutRequest,
   type WooviCheckoutResponse,
 } from "@modo/contracts/payment";
@@ -154,6 +158,17 @@ export async function createWooviCheckout(
     await request<unknown>(
       "/api/v1/payments/checkout",
       { method: "POST", body: JSON.stringify(WooviCheckoutRequestSchema.parse(input)) },
+      true,
+    ),
+  );
+}
+export async function createStripeCheckout(
+  input: StripeCheckoutRequest,
+): Promise<StripeCheckoutResponse> {
+  return StripeCheckoutResponseSchema.parse(
+    await request<unknown>(
+      "/api/v1/payments/stripe/checkout",
+      { method: "POST", body: JSON.stringify(StripeCheckoutRequestSchema.parse(input)) },
       true,
     ),
   );

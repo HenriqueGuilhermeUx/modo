@@ -72,6 +72,14 @@ services:
         sync: false
       - key: WOOVI_WEBHOOK_AUTHORIZATION
         sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_IDS_JSON
+        sync: false
+      - key: STRIPE_TRIAL_DAYS
+        sync: false
       - key: REVIEWER_TEST_PASSWORD
         sync: false
       - key: PLATFORM_ADMIN_EMAIL

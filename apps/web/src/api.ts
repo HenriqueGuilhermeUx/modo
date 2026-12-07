@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AuthSessionSchema,
   BrandCreateRequestSchema,
@@ -65,6 +66,30 @@ async function request<T>(path: string, init?: RequestInit, authenticated = fals
 }
 export const createDiagnostic = (input: DiagnosticCreateRequest) =>
   request<{ id: string }>("/api/v1/diagnostics", { method: "POST", body: JSON.stringify(input) });
+
+/**
+ * Saúde pública da API (sem autenticação). Expõe qual provedor gera o
+ * diagnóstico (`diagnosticProvider`: "demo" | "n8n" | "openai") e qual
+ * provedor gera conteúdo (`contentProvider`: "native" | "openai") — é o
+ * sinal que o front usa para avisar quando um resultado é demonstração
+ * ou modelo, em vez de análise real de IA.
+ */
+const ApiHealthSchema = z.object({
+  status: z.string(),
+  diagnosticProvider: z.enum(["demo", "n8n", "openai"]).optional(),
+  contentProvider: z.enum(["native", "openai"]).optional(),
+  imageGeneration: z.string().optional(),
+});
+export type ApiHealth = z.infer<typeof ApiHealthSchema>;
+
+export async function getApiHealth(): Promise<ApiHealth> {
+  const response = await fetch(`${API_URL}/health`);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error("Não foi possível verificar a saúde da API.");
+  }
+  return ApiHealthSchema.parse(payload);
+}
 export async function getDiagnostic(id: string): Promise<DiagnosticJob> {
   return DiagnosticJobSchema.parse(await request<unknown>(`/api/v1/diagnostics/${id}`));
 }

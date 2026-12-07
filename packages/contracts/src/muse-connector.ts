@@ -45,6 +45,8 @@ export const MuseConnectorApiKeySchema = z.object({
   organizationId: z.string(),
   name: z.string(),
   keyPrefix: z.string(),
+  /** Últimos 4 caracteres da chave — identificação sem expor segredo. */
+  keyLast4: z.string().length(4),
   scopes: z.array(MuseConnectorScopeSchema),
   createdAt: z.string().datetime(),
   lastUsedAt: z.string().datetime().nullable(),

@@ -6,6 +6,7 @@ import { getDashboard, getSessionToken } from "./api";
 import { connectCanva, disconnectCanva, getCanvaStatus, type CanvaStatus } from "./canva-api";
 import { connectInstagram, disconnectInstagram, getInstagramStatus } from "./instagram-api";
 import { connectLinkedIn, disconnectLinkedIn, getLinkedInStatus } from "./linkedin-api";
+import MuseConnectorPanel from "./MuseConnectorPanel";
 
 export default function IntegrationsWorkspace() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -359,6 +360,8 @@ export default function IntegrationsWorkspace() {
             </div>
           </article>
         </section>
+
+        <MuseConnectorPanel />
 
         <section className="integrations-security">
           <div>

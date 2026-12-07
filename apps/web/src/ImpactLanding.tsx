@@ -2,7 +2,7 @@ import type { DiagnosticJob } from "@modo/contracts";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import App from "./App";
-import { captureLead } from "./api";
+import { captureLead, getApiHealth } from "./api";
 import DiagnosticImpactResult from "./DiagnosticImpactResult";
 
 const CACHE_KEY = "modo.lastDiagnostic";
@@ -25,9 +25,24 @@ export default function ImpactLanding() {
   const [leadLoading, setLeadLoading] = useState(false);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
+  // Provedor que gerou o diagnóstico (GET /health, público). Quando for
+  // "demo", o resultado abaixo é demonstração — nunca pode parecer análise real.
+  const [diagnosticProvider, setDiagnosticProvider] = useState<string | null>(null);
   const resultRef = useRef<HTMLElement>(null);
   const result = job?.result;
   const campaigns = useMemo(() => result?.campaigns ?? [], [result]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getApiHealth()
+      .then((health) => {
+        if (!cancelled) setDiagnosticProvider(health.diagnosticProvider ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const refresh = () => {
@@ -95,6 +110,7 @@ export default function ImpactLanding() {
           <DiagnosticImpactResult
             result={result}
             campaigns={campaigns}
+            diagnosticProvider={diagnosticProvider}
             leadCaptured={leadCaptured}
             leadLoading={leadLoading}
             name={name}

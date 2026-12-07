@@ -388,3 +388,24 @@
     width: 100%;
   }
 }
+
+/* Aviso de fallback: diagnóstico gerado pelo provedor de demonstração. */
+.demo-fallback-notice {
+  margin-bottom: 28px;
+  padding: 18px 20px;
+  border: 2px solid #b7791f;
+  border-radius: 16px;
+  background: #fffbeb;
+  color: #5d4a1f;
+}
+.demo-fallback-notice strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 17px;
+  color: #92400e;
+}
+.demo-fallback-notice p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}

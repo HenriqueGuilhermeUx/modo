@@ -43,6 +43,10 @@ services:
         value: low
       - key: PEXELS_API_KEY
         sync: false
+      - key: HEYGEN_API_KEY
+        sync: false
+      - key: HEYGEN_AVATAR_IDS_JSON
+        sync: false
       # Voz dos vídeos: "openai" (padrão) ou "kokoro" (auto-hospedado, com reserva na OpenAI)
       - key: VIDEO_VOICE_PROVIDER
         value: openai

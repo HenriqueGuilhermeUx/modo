@@ -56,3 +56,22 @@ export const WooviCheckoutResponseSchema = z.object({
     .optional(),
 });
 export type WooviCheckoutResponse = z.infer<typeof WooviCheckoutResponseSchema>;
+
+/**
+ * Checkout por cartão via Stripe. O preço NUNCA vem do cliente: o servidor
+ * resolve o price_id do Stripe a partir de STRIPE_PRICE_IDS_JSON
+ * (mapa plano -> price_id). Sem price_id configurado o checkout falha 503.
+ */
+export const StripeCheckoutRequestSchema = z.object({
+  plan: PublicPlanSlugSchema,
+});
+export type StripeCheckoutRequest = z.infer<typeof StripeCheckoutRequestSchema>;
+
+export const StripeCheckoutResponseSchema = z.object({
+  provider: z.literal("stripe"),
+  checkoutSessionId: z.string(),
+  checkoutUrl: z.string().url(),
+  status: z.string(),
+  trialDays: z.number().int().nonnegative(),
+});
+export type StripeCheckoutResponse = z.infer<typeof StripeCheckoutResponseSchema>;

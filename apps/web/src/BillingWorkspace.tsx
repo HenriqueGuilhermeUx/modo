@@ -5,9 +5,11 @@ import {
   type SubscriptionStatus,
 } from "@modo/contracts";
 import type { WooviCheckoutResponse } from "@modo/contracts/payment";
+import type { StripeCheckoutResponse } from "@modo/contracts/payment";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import {
   cancelWooviSubscription,
+  createStripeCheckout,
   createWooviCheckout,
   getDashboard,
   getSessionToken,
@@ -80,11 +82,13 @@ export default function BillingWorkspace() {
 
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [plan, setPlan] = useState<PublicPlanSlug>(initialPlan);
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [error, setError] = useState("");
   const [checkout, setCheckout] = useState<WooviCheckoutResponse | null>(null);
+  const [stripeCheckout, setStripeCheckout] = useState<StripeCheckoutResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [name, setName] = useState("");
@@ -127,7 +131,8 @@ export default function BillingWorkspace() {
   }, [agencyMode]);
 
   useEffect(() => {
-    if (!checkout || !dashboard || isOperational(dashboard)) return;
+    const pending = checkout || stripeCheckout;
+    if (!pending || !dashboard || isOperational(dashboard)) return;
     const timer = window.setInterval(() => {
       getDashboard()
         .then((data) => {
@@ -139,7 +144,7 @@ export default function BillingWorkspace() {
         .catch(() => undefined);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [checkout, dashboard, plan]);
+  }, [checkout, stripeCheckout, dashboard, plan]);
 
   async function handleCheckout(event: FormEvent) {
     event.preventDefault();
@@ -148,6 +153,17 @@ export default function BillingWorkspace() {
     setError("");
     setCopied(false);
     try {
+      if (paymentMethod === "card") {
+        // Cartão (Stripe): o Stripe coleta os dados de pagamento e de
+        // cobrança — não pedimos CPF/endereço aqui. 7 dias grátis, sem
+        // cobrança no cartão até o fim do trial.
+        const result = await createStripeCheckout({ plan });
+        setStripeCheckout(result);
+        setCheckout(null);
+        window.sessionStorage.removeItem("modo.selectedPlan");
+        window.open(result.checkoutUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
       const result = await createWooviCheckout({
         plan,
         couponCode: couponCode.trim() || undefined,
@@ -196,6 +212,7 @@ export default function BillingWorkspace() {
       const result = await cancelWooviSubscription();
       if (dashboard) setDashboard({ ...dashboard, usage: result.usage });
       setCheckout(null);
+      setStripeCheckout(null);
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Não foi possível cancelar a assinatura.",
@@ -384,6 +401,42 @@ export default function BillingWorkspace() {
                   </strong>
                 </div>
 
+                <div className="billing-fields" role="radiogroup" aria-label="Método de pagamento">
+                  <button
+                    type="button"
+                    className={`billing-plan-card ${paymentMethod === "pix" ? "selected" : ""}`}
+                    onClick={() => setPaymentMethod("pix")}
+                    aria-pressed={paymentMethod === "pix"}
+                  >
+                    <small>Pix Automático</small>
+                    <p>Autorização no aplicativo do seu banco, via Woovi.</p>
+                  </button>
+                  <button
+                    type="button"
+                    className={`billing-plan-card ${paymentMethod === "card" ? "selected" : ""}`}
+                    onClick={() => setPaymentMethod("card")}
+                    aria-pressed={paymentMethod === "card"}
+                  >
+                    <small>Cartão de crédito</small>
+                    <p>7 dias grátis — o cartão só é cobrado após o trial, via Stripe.</p>
+                  </button>
+                </div>
+
+                {paymentMethod === "card" ? (
+                  <div className="billing-fields">
+                    <p>
+                      Você terá <strong>7 dias grátis</strong> com todos os créditos do plano{" "}
+                      {planNames[plan]}. O cartão é cadastrado na página segura do Stripe e a
+                      primeira cobrança de {price}/mês só acontece ao fim do trial — cancele
+                      antes, pelo painel, e não paga nada. Não pedimos CPF nem endereço aqui: o
+                      Stripe coleta os dados de cobrança.
+                    </p>
+                    <label>
+                      E-mail da cobrança
+                      <input value={dashboard.user.email} readOnly />
+                    </label>
+                  </div>
+                ) : (
                 <div className="billing-fields two-columns">
                   <label>
                     Nome completo
@@ -487,13 +540,21 @@ export default function BillingWorkspace() {
                     />
                   </label>
                 </div>
+                )}
 
                 <button className="button button-primary button-full" disabled={submitting}>
-                  {submitting ? "Criando Pix Automático..." : `Ativar por ${price}/mês`}
+                  {submitting
+                    ? paymentMethod === "card"
+                      ? "Abrindo checkout seguro..."
+                      : "Criando Pix Automático..."
+                    : paymentMethod === "card"
+                      ? `Começar 7 dias grátis — depois ${price}/mês`
+                      : `Ativar por ${price}/mês`}
                 </button>
                 <p className="billing-consent">
-                  Ao continuar, você será direcionado à Woovi para pagar a primeira mensalidade e
-                  autorizar a recorrência no aplicativo do seu banco.
+                  {paymentMethod === "card"
+                    ? "Ao continuar, você será direcionado ao checkout seguro do Stripe para cadastrar o cartão. Nenhuma cobrança é feita durante os 7 dias grátis."
+                    : "Ao continuar, você será direcionado à Woovi para pagar a primeira mensalidade e autorizar a recorrência no aplicativo do seu banco."}
                 </p>
               </form>
 
@@ -519,10 +580,57 @@ export default function BillingWorkspace() {
                 <ul>
                   <li>Cancelamento direto pelo painel</li>
                   <li>Ativação automática após pagamento</li>
-                  <li>Pagamento processado pela Woovi</li>
+                  <li>Pagamento processado pela Woovi ou Stripe</li>
                 </ul>
               </aside>
             </section>
+
+            {params.get("payment") === "stripe_success" && (
+              <section className="billing-pending">
+                <div>
+                  <span>CARTÃO CONFIRMADO</span>
+                  <h2>Seu trial de 7 dias começou.</h2>
+                  <p>
+                    O cartão foi cadastrado no Stripe e seu ciclo já está sendo liberado. Esta
+                    tela atualizará automaticamente.
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {params.get("payment") === "stripe_canceled" && (
+              <section className="billing-lifecycle-alert canceled">
+                <strong>Checkout por cartão cancelado</strong>
+                <p>
+                  Nenhuma cobrança foi feita. Você pode tentar novamente ou escolher o Pix
+                  Automático.
+                </p>
+              </section>
+            )}
+
+            {stripeCheckout && (
+              <section className="billing-pending">
+                <div>
+                  <span>AGUARDANDO CONFIRMAÇÃO • CARTÃO</span>
+                  <h2>Conclua o cadastro do cartão.</h2>
+                  <p>
+                    Você tem {stripeCheckout.trialDays} dias grátis com os créditos do plano. A
+                    primeira cobrança só acontece ao fim do trial. Depois da confirmação, esta
+                    tela atualizará automaticamente e liberará seu novo ciclo.
+                  </p>
+                </div>
+                <div className="billing-pending-actions">
+                  <a
+                    className="button button-primary"
+                    href={stripeCheckout.checkoutUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Abrir checkout do Stripe
+                  </a>
+                </div>
+              </section>
+            )}
 
             {checkout && (
               <section className="billing-pending">

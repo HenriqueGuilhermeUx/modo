@@ -300,6 +300,63 @@ export class PaymentService {
     await this.pool.query("DELETE FROM modo_payment_events WHERE event_key=$1", [eventKey]);
   }
 
+  /**
+   * Provider da assinatura aberta mais recente da conta (qualquer provider),
+   * ou null quando não há assinatura aberta. Usado pelo cancelamento para
+   * despachar para o provider certo (Woovi ou Stripe).
+   */
+  async latestPaymentProvider(accountId: string): Promise<"woovi" | "stripe" | null> {
+    const open = await this.findOpenSubscriptionInfo(accountId);
+    return open?.provider ?? null;
+  }
+
+  /**
+   * Assinatura aberta mais recente da conta, com provider e plano, sem
+   * expor o payload bruto do provider. Usado pelo Stripe para bloquear
+   * assinatura duplicada (Pix + cartão) mesmo sem Postgres.
+   */
+  async findOpenSubscriptionInfo(accountId: string): Promise<{
+    provider: "woovi" | "stripe";
+    plan: PublicPlanSlug;
+    globalId: string;
+    paymentLinkUrl?: string;
+  } | null> {
+    if (this.pool) {
+      const result = await this.pool.query<{
+        provider: string;
+        plan_slug: string;
+        global_id: string;
+        payment_link_url: string | null;
+      }>(
+        `SELECT provider, plan_slug, global_id, payment_link_url
+         FROM modo_payment_subscriptions
+         WHERE account_id=$1
+           AND UPPER(status) NOT IN ('CANCELED','CANCELLED','REJECTED')
+           AND UPPER(COALESCE(pix_recurring_status,'')) NOT IN ('CANCELED','CANCELLED','REJECTED')
+         ORDER BY updated_at DESC LIMIT 1`,
+        [accountId],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      return {
+        provider: row.provider === "stripe" ? "stripe" : "woovi",
+        plan: row.plan_slug as PublicPlanSlug,
+        globalId: row.global_id,
+        paymentLinkUrl: row.payment_link_url ?? undefined,
+      };
+    }
+
+    const open = await this.findOpenSubscription(accountId);
+    if (!open) return null;
+    const parsed = this.parseCorrelationID(open.correlationID);
+    return {
+      provider: "woovi",
+      plan: parsed.plan,
+      globalId: open.globalID,
+      paymentLinkUrl: open.paymentLinkUrl,
+    };
+  }
+
   async cancelLatest(accountId: string) {
     const providerId = await this.findLatestProviderId(accountId);
     const response = await fetch(
@@ -497,15 +554,38 @@ export class PaymentService {
 
   private async findOpenSubscription(accountId: string): Promise<WooviSubscription | null> {
     if (this.pool) {
-      const result = await this.pool.query<{ raw: WooviSubscription }>(
-        `SELECT raw FROM modo_payment_subscriptions
+      const result = await this.pool.query<{
+        provider: string;
+        global_id: string;
+        correlation_id: string;
+        plan_slug: string;
+        payment_link_url: string | null;
+        status: string;
+        raw: WooviSubscription;
+      }>(
+        `SELECT provider, global_id, correlation_id, plan_slug, payment_link_url, status, raw
+         FROM modo_payment_subscriptions
          WHERE account_id=$1
            AND UPPER(status) NOT IN ('CANCELED','CANCELLED','REJECTED')
            AND UPPER(COALESCE(pix_recurring_status,'')) NOT IN ('CANCELED','CANCELLED','REJECTED')
          ORDER BY updated_at DESC LIMIT 1`,
         [accountId],
       );
-      return result.rows[0]?.raw || null;
+      const row = result.rows[0];
+      if (!row) return null;
+      // Linha Stripe: não há payload Woovi (nem EMV). Devolve uma forma
+      // normalizada para que createCheckout caia em SUBSCRIPTION_ALREADY_EXISTS
+      // em vez de quebrar ao tentar ler correlationID do payload Stripe.
+      if (row.provider === "stripe") {
+        return {
+          globalID: row.global_id,
+          correlationID: row.correlation_id,
+          value: planEntitlements[row.plan_slug as PublicPlanSlug]?.priceCents ?? 0,
+          status: row.status,
+          paymentLinkUrl: row.payment_link_url ?? undefined,
+        };
+      }
+      return row.raw || null;
     }
 
     return (

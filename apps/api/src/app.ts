@@ -358,7 +358,6 @@ export async function createApp(options: CreateAppOptions) {
       supportRequests,
     });
   await supportRequests.initialize();
-  await partnerPayouts.initialize();
   app.addHook("onClose", async () => {
     await Promise.all([supportRequests.close(), partnerPayouts.close()]);
   });
@@ -390,6 +389,11 @@ export async function createApp(options: CreateAppOptions) {
       options.partnerPayoutEncryptionSecret ?? process.env.PARTNER_PAYOUT_ENCRYPTION_SECRET,
     publicWebUrl: options.publicWebUrl,
   });
+  // O DDL de repasses referencia modo_partners(id), criado pelo initialize()
+  // do marketplace acima — por isso ele roda aqui, e não junto com o
+  // supportRequests.initialize() lá em cima. Sem isso, num banco novo o
+  // CREATE TABLE falhava e derrubava o boot da API.
+  await partnerPayouts.initialize();
 
   app.get("/health", async () => ({
     status: "ok",

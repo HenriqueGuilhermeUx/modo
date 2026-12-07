@@ -246,6 +246,30 @@ export class SupportRequestService {
   async initialize() {
     if (!this.pool) return;
     await this.pool.query(`
+      -- A tabela-base é criada pelo StrategyNetworkService, mas ele só é
+      -- inicializado em server.ts, DEPOIS de createApp. Num banco novo, os
+      -- ALTERs abaixo falhariam ("relation does not exist") e derrubariam o
+      -- boot da API. Criar a tabela aqui (IF NOT EXISTS, mesma definição)
+      -- deixa este initialize() autocontido; o do StrategyNetwork depois
+      -- só confirma que ela já existe.
+      CREATE TABLE IF NOT EXISTS modo_human_support_requests (
+        id TEXT PRIMARY KEY,
+        organization_id TEXT NOT NULL REFERENCES modo_organizations(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES modo_users(id) ON DELETE CASCADE,
+        brand_id TEXT NOT NULL REFERENCES modo_brands(id) ON DELETE CASCADE,
+        content_request_id TEXT REFERENCES modo_content_requests(id) ON DELETE SET NULL,
+        support_type TEXT NOT NULL,
+        context TEXT NOT NULL,
+        desired_outcome TEXT NOT NULL DEFAULT '',
+        urgency TEXT NOT NULL DEFAULT 'normal',
+        status TEXT NOT NULL DEFAULT 'requested',
+        pricing_status TEXT NOT NULL DEFAULT 'under_review',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS modo_human_support_org_idx
+        ON modo_human_support_requests(organization_id, created_at DESC);
+
       ALTER TABLE modo_human_support_requests
         ADD COLUMN IF NOT EXISTS assigned_partner_id TEXT;
       ALTER TABLE modo_human_support_requests

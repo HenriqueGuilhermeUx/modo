@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { AuthService } from "./auth-service.js";
 import { PartnerService } from "./partner-service.js";
@@ -27,13 +28,21 @@ const application = {
   consent: true as const,
 };
 
+// Valores fictícios gerados em tempo de teste — nunca literais, para que
+// nenhum scanner de segredos os confunda com credenciais reais.
+const TEST_PASSWORD = randomUUID();
+const TEST_NEW_PASSWORD = randomUUID();
+const TEST_OTHER_PASSWORD = randomUUID();
+const TEST_WRONG_PASSWORD = randomUUID();
+const TEST_ENCRYPTION_SECRET = randomBytes(32).toString("hex");
+
 function setup(clock?: () => number) {
   const auth = new AuthService();
   const partnerService = new PartnerService();
   const marketplace = new PartnerMarketplaceService({
     auth,
     partnerService,
-    payoutEncryptionSecret: "segredo-de-teste",
+    payoutEncryptionSecret: TEST_ENCRYPTION_SECRET,
     publicWebUrl: "https://modo.example.com",
     ...(clock ? { clock } : {}),
   });
@@ -50,7 +59,7 @@ async function makeClient(auth: AuthService, email: string, name: string) {
   const session = await auth.register({
     name,
     email,
-    password: "Senha123",
+    password: TEST_PASSWORD,
     organizationName: `${name} Org`,
   });
   const brand = await auth.createBrand(session.organization.id, {
@@ -96,25 +105,25 @@ describe("PartnerMarketplaceService — Fase A", () => {
 
     // Sem a senha definida, ninguém entra com a conta criada.
     await expect(
-      services.auth.login({ email: application.email, password: "qualquer" }),
+      services.auth.login({ email: application.email, password: TEST_WRONG_PASSWORD }),
     ).rejects.toThrow();
 
     const defined = await services.marketplace.setPartnerPassword(
       passwordSetupToken,
-      "NovaSenha123",
+      TEST_NEW_PASSWORD,
     );
     expect(defined.id).toBe(partner.id);
 
     // Uso único: o mesmo token não define a senha duas vezes.
     await expectMarketplaceError(
-      services.marketplace.setPartnerPassword(passwordSetupToken, "OutraSenha123"),
+      services.marketplace.setPartnerPassword(passwordSetupToken, TEST_OTHER_PASSWORD),
       "PARTNER_PASSWORD_TOKEN_INVALID",
       400,
     );
 
     const session = await services.auth.login({
       email: application.email,
-      password: "NovaSenha123",
+      password: TEST_NEW_PASSWORD,
     });
     expect(session.organization.role).toBe("partner");
     expect(session.organization.id).toBe(partner.organizationId);
@@ -130,7 +139,7 @@ describe("PartnerMarketplaceService — Fase A", () => {
   it("aceite do convite cria vínculo com canApprove false por padrão", async () => {
     const services = setup();
     const { partner, passwordSetupToken } = await approvePartner(services);
-    await services.marketplace.setPartnerPassword(passwordSetupToken, "NovaSenha123");
+    await services.marketplace.setPartnerPassword(passwordSetupToken, TEST_NEW_PASSWORD);
     const client = await makeClient(services.auth, "cliente@exemplo.com", "Cliente");
 
     const invite = await services.marketplace.createInvite(partner.id, {
@@ -372,9 +381,9 @@ describe("PartnerMarketplaceService — Fase A", () => {
     expect(updated.payoutKeyType).toBe("pix");
     expect("payoutKey" in updated).toBe(false);
 
-    const cipher = encryptPartnerPayoutKey("chave-pix-123", "segredo-de-teste");
+    const cipher = encryptPartnerPayoutKey("chave-pix-123", TEST_ENCRYPTION_SECRET);
     expect(cipher).not.toBe("chave-pix-123");
-    expect(decryptPartnerPayoutKey(cipher, "segredo-de-teste")).toBe("chave-pix-123");
+    expect(decryptPartnerPayoutKey(cipher, TEST_ENCRYPTION_SECRET)).toBe("chave-pix-123");
   });
 
   it("parceiro pausado pelo admin não cria convites", async () => {

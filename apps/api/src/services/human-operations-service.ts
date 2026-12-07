@@ -35,6 +35,78 @@ export class HumanOperationsService {
   async initialize() {
     if (!this.pool) return;
     await this.pool.query(`
+      -- As tabelas-base são criadas pelo StrategyNetworkService e pelo
+      -- PartnerService, mas o StrategyNetwork só é inicializado em
+      -- server.ts, DEPOIS de createApp. Num banco novo, os ALTERs abaixo
+      -- falhariam ("relation does not exist") e derrubariam o boot da API.
+      -- Criá-las aqui (IF NOT EXISTS, mesmas definições) deixa este
+      -- initialize() autocontido; os donos depois só confirmam que já
+      -- existem.
+      CREATE TABLE IF NOT EXISTS modo_human_support_requests (
+        id TEXT PRIMARY KEY,
+        organization_id TEXT NOT NULL REFERENCES modo_organizations(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES modo_users(id) ON DELETE CASCADE,
+        brand_id TEXT NOT NULL REFERENCES modo_brands(id) ON DELETE CASCADE,
+        content_request_id TEXT REFERENCES modo_content_requests(id) ON DELETE SET NULL,
+        support_type TEXT NOT NULL,
+        context TEXT NOT NULL,
+        desired_outcome TEXT NOT NULL DEFAULT '',
+        urgency TEXT NOT NULL DEFAULT 'normal',
+        status TEXT NOT NULL DEFAULT 'requested',
+        pricing_status TEXT NOT NULL DEFAULT 'under_review',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS modo_human_support_org_idx
+        ON modo_human_support_requests(organization_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS modo_specialist_applications (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        whatsapp TEXT NOT NULL DEFAULT '',
+        city TEXT NOT NULL DEFAULT '',
+        primary_role TEXT NOT NULL,
+        secondary_roles TEXT[] NOT NULL DEFAULT '{}',
+        experience_years INTEGER NOT NULL DEFAULT 0,
+        portfolio_url TEXT NOT NULL,
+        linkedin_url TEXT NOT NULL DEFAULT '',
+        availability TEXT NOT NULL,
+        engagement_preference TEXT NOT NULL,
+        about TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'received',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS modo_specialist_applications_status_idx
+        ON modo_specialist_applications(status, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS modo_specialist_applications_email_portfolio_idx
+        ON modo_specialist_applications(LOWER(email), portfolio_url);
+
+      CREATE TABLE IF NOT EXISTS modo_partner_applications (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        whatsapp TEXT NOT NULL,
+        company_name TEXT NOT NULL,
+        city TEXT NOT NULL DEFAULT '',
+        website_url TEXT NOT NULL DEFAULT '',
+        instagram_url TEXT NOT NULL DEFAULT '',
+        business_type TEXT NOT NULL,
+        active_clients INTEGER NOT NULL DEFAULT 0,
+        monthly_service_revenue_cents INTEGER,
+        current_services TEXT[] NOT NULL DEFAULT '{}',
+        why_partner TEXT NOT NULL,
+        target_clients_with_modo INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'received',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS modo_partner_applications_status_idx
+        ON modo_partner_applications(status, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS modo_partner_applications_email_company_idx
+        ON modo_partner_applications(LOWER(email), LOWER(company_name));
+
       ALTER TABLE modo_human_support_requests
         ADD COLUMN IF NOT EXISTS internal_notes TEXT NOT NULL DEFAULT '';
       ALTER TABLE modo_human_support_requests

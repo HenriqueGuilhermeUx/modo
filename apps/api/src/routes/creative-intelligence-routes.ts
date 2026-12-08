@@ -185,7 +185,7 @@ export async function registerCreativeIntelligenceRoutes(app: FastifyInstance, o
     creativeIntelligence: service,
   });
   await registerMediaConnectionRoutes(app, { auth: options.auth, media, googleAds });
-  await registerMediaCampaignRoutes(app, { auth: options.auth, campaigns });
+  await registerMediaCampaignRoutes(app, { auth: options.auth, campaigns, googleAds });
   app.get("/api/v1/director/profile/:brandId", async (request) => {
     const brandId = z
       .string()

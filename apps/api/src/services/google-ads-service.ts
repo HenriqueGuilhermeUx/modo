@@ -11,6 +11,32 @@ export class GoogleAdsError extends Error {
     super(message);
   }
 }
+export type GoogleAdsActivationResources = {
+  customerId: string;
+  budgetResourceName: string;
+  campaignResourceName: string;
+  adGroupResourceName: string;
+  adResourceName: string;
+  keywordResourceNames: string[];
+  dailyBudgetMicros: number;
+  status: "PAUSED";
+  keywordsError?: string;
+};
+export type GoogleAdsActivationInput = {
+  campaignName: string;
+  monthlyBudgetBrl: number;
+  headlines: string[];
+  descriptions: string[];
+  finalUrl: string;
+  keywords?: string[];
+  cpcBrl?: number;
+  adGroupName?: string;
+};
+export type GoogleAdsConnection = {
+  customerId: string;
+  refreshToken: string;
+  connectionId?: string;
+};
 type Options = {
   databaseUrl?: string;
   databaseSsl?: boolean;
@@ -20,6 +46,14 @@ type Options = {
   encryptionSecret?: string;
   apiVersion?: string;
   developerToken?: string;
+  /** MCC / manager account id (digits only) sent as `login-customer-id`. Optional. */
+  loginCustomerId?: string;
+  /** Activation gate. Default false: code exists, but nothing can activate. */
+  activationEnabled?: boolean;
+  /** Monthly spend cap (BRL) enforced on every activation. Default 500. */
+  activationMonthlyCapBrl?: number;
+  /** Test seam: resolve the connected account without a database. */
+  connectionResolver?: (ownerId: string) => Promise<GoogleAdsConnection | null>;
 };
 type OAuthState = {
   id: string;
@@ -45,6 +79,14 @@ export class GoogleAdsService {
       encryptionSecret: options.encryptionSecret || process.env.GOOGLE_ADS_TOKEN_ENCRYPTION_SECRET,
       apiVersion: options.apiVersion || process.env.GOOGLE_ADS_API_VERSION || "v25",
       developerToken: options.developerToken || process.env.GOOGLE_ADS_DEVELOPER_TOKEN,
+      loginCustomerId:
+        options.loginCustomerId || process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID || undefined,
+      activationEnabled:
+        options.activationEnabled ?? process.env.GOOGLE_ADS_ACTIVATION_ENABLED === "true",
+      activationMonthlyCapBrl:
+        options.activationMonthlyCapBrl ??
+        Number(process.env.GOOGLE_ADS_ACTIVATION_MONTHLY_CAP_BRL || 500),
+      connectionResolver: options.connectionResolver,
     };
     if (this.options.databaseUrl)
       this.pool = new pg.Pool({
@@ -60,6 +102,27 @@ export class GoogleAdsService {
       this.options.redirectUri &&
       this.options.encryptionSecret,
     );
+  }
+  /**
+   * Activation gate. The code path exists, but it is OFF unless
+   * GOOGLE_ADS_ACTIVATION_ENABLED=true. Even when on, the mode stays
+   * "test_gated": every activation still needs a ready + approved campaign,
+   * an explicit confirmation, a connected account and a budget under the cap.
+   * This getter never flips the public `externalCampaignActivation` flag on
+   * its own — health endpoints report this mode explicitly.
+   */
+  get activationEnabled() {
+    return this.options.activationEnabled === true;
+  }
+  get activationMode(): "test_gated" | "disabled" {
+    return this.activationEnabled ? "test_gated" : "disabled";
+  }
+  get activationMonthlyCapBrl() {
+    const cap = Number(this.options.activationMonthlyCapBrl);
+    return Number.isFinite(cap) && cap > 0 ? cap : 500;
+  }
+  get loginCustomerId() {
+    return this.normalizeCustomerId(this.options.loginCustomerId) || undefined;
   }
   async initialize() {
     if (!this.pool) return;
@@ -232,18 +295,26 @@ export class GoogleAdsService {
       );
     return payload;
   }
-  private headers(accessToken: string) {
+  private headers(accessToken: string, includeLoginCustomerId = true) {
     const h: Record<string, string> = {
       authorization: `Bearer ${accessToken}`,
       "content-type": "application/json",
     };
+    // Developer token is still mandatory on every Google Ads API v25 call
+    // (Authorization + developer-token headers). It is NOT a substitute for
+    // OAuth: the access token comes from the user's own OAuth refresh token.
     if (this.options.developerToken) h["developer-token"] = this.options.developerToken;
+    // Required when acting through a manager (MCC) account. The customer id
+    // in the URL is always the client account selected via OAuth; the login
+    // id only says *who* is operating on it.
+    if (includeLoginCustomerId && this.loginCustomerId)
+      h["login-customer-id"] = this.loginCustomerId;
     return h;
   }
   private async accessibleCustomers(accessToken: string) {
     const r = await fetch(
       `https://googleads.googleapis.com/${this.apiVersion}/customers:listAccessibleCustomers`,
-      { headers: this.headers(accessToken), signal: AbortSignal.timeout(20_000) },
+      { headers: this.headers(accessToken, false), signal: AbortSignal.timeout(20_000) },
     );
     const payload: any = await r.json().catch(() => ({}));
     if (!r.ok)
@@ -441,6 +512,327 @@ export class GoogleAdsService {
       cpcMinor: clicks ? Math.round(costMinor / clicks) : null,
       costPerConversionMinor: conversions ? Math.round(costMinor / conversions) : null,
       roas: costMinor ? Math.round((conversionValueMinor / costMinor) * 100) / 100 : null,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Campaign activation (v1) — Google Ads API v25, REST mutate endpoints.
+  //
+  // Safety contract, enforced here and in MediaCampaignService.activate():
+  //  - the gate GOOGLE_ADS_ACTIVATION_ENABLED must be true, otherwise 503;
+  //  - everything is created PAUSED (budget -> campaign -> ad group -> ad);
+  //    there is NO enable/unpause call anywhere in this file;
+  //  - only the OAuth-authorized, selected customer id is ever used;
+  //  - the monthly budget is capped (default R$500) and converted to a DAILY
+  //    budget (monthly / 30) in micros — Google Ads budgets are daily;
+  //  - no keywords are invented: keywords only come from the campaign plan.
+  //    A Search campaign without keywords will not serve until keywords are
+  //    added; that is intentional — activation only *creates* the paused
+  //    structure, it never promises traffic.
+  // ---------------------------------------------------------------------------
+  private async connectedAccount(context: any): Promise<GoogleAdsConnection> {
+    const owner = this.owner(context);
+    if (this.options.connectionResolver) {
+      const resolved = await this.options.connectionResolver(owner);
+      if (!resolved)
+        throw new GoogleAdsError(
+          "GOOGLE_ADS_NOT_CONNECTED",
+          409,
+          "Conecte uma conta Google Ads para ativar a campanha.",
+        );
+      return resolved;
+    }
+    if (!this.pool)
+      throw new GoogleAdsError(
+        "PERSISTENCE_REQUIRED",
+        503,
+        "Ativação Google Ads requer persistência segura.",
+      );
+    const { rows } = await this.pool.query(
+      `select id,external_account_id as "customerId",metadata,credential_ciphertext from media_connections where owner_id=$1 and provider='google_ads' and status='connected' order by updated_at desc limit 1`,
+      [owner],
+    );
+    const row = rows[0];
+    const customerId = this.normalizeCustomerId(
+      row?.metadata?.selectedCustomerId || row?.customerId,
+    );
+    if (!row?.credential_ciphertext || !customerId)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_NOT_CONNECTED",
+        409,
+        "Conecte uma conta Google Ads para ativar a campanha.",
+      );
+    return {
+      customerId,
+      refreshToken: this.decrypt(row.credential_ciphertext),
+      connectionId: row.id,
+    };
+  }
+
+  private async mutate(
+    customerId: string,
+    service: string,
+    operations: unknown[],
+    accessToken: string,
+  ): Promise<any[]> {
+    if (!this.options.developerToken)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_DEVELOPER_TOKEN_REQUIRED",
+        503,
+        "Configure GOOGLE_ADS_DEVELOPER_TOKEN: o developer token continua obrigatório em todas as chamadas da API v25.",
+      );
+    const r = await fetch(
+      `https://googleads.googleapis.com/${this.apiVersion}/customers/${customerId}/${service}:mutate`,
+      {
+        method: "POST",
+        headers: this.headers(accessToken),
+        body: JSON.stringify({ operations }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    const payload: any = await r.json().catch(() => ({}));
+    if (!r.ok)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_FAILED",
+        502,
+        `O Google Ads não concluiu a operação ${service}.`,
+        payload,
+      );
+    const results = Array.isArray(payload?.results) ? payload.results : [];
+    if (!results.length)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_EMPTY",
+        502,
+        `O Google Ads não retornou o recurso criado (${service}).`,
+        payload,
+      );
+    return results;
+  }
+
+  private static textAsset(text: string) {
+    return { text };
+  }
+
+  async createPausedSearchCampaign(
+    context: any,
+    input: GoogleAdsActivationInput,
+  ): Promise<GoogleAdsActivationResources> {
+    if (!this.activationEnabled)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_ACTIVATION_NOT_ENABLED",
+        503,
+        "Ativação Google Ads desligada. Habilite GOOGLE_ADS_ACTIVATION_ENABLED=true para testar com uma conta de teste.",
+      );
+    if (!this.configured)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_NOT_CONFIGURED",
+        503,
+        "OAuth Google Ads não configurado.",
+      );
+    const monthly = Number(input.monthlyBudgetBrl);
+    if (!Number.isFinite(monthly) || monthly <= 0 || monthly > this.activationMonthlyCapBrl)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_ACTIVATION_OVER_CAP",
+        400,
+        `Orçamento mensal inválido para ativação (limite R$${this.activationMonthlyCapBrl}).`,
+      );
+    const headlines = [...new Set((input.headlines || []).map((h) => h.trim()).filter(Boolean))]
+      .map((h) => h.slice(0, 30))
+      .filter(Boolean);
+    const descriptions = [
+      ...new Set((input.descriptions || []).map((d) => d.trim()).filter(Boolean)),
+    ]
+      .map((d) => d.slice(0, 90))
+      .filter(Boolean);
+    if (headlines.length < 3)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_RSA_HEADLINES_REQUIRED",
+        400,
+        "O anúncio responsivo precisa de ao menos 3 títulos distintos (até 30 caracteres).",
+      );
+    if (descriptions.length < 2)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_RSA_DESCRIPTIONS_REQUIRED",
+        400,
+        "O anúncio responsivo precisa de ao menos 2 descrições distintas (até 90 caracteres).",
+      );
+    let finalUrl: string;
+    try {
+      const u = new URL(input.finalUrl);
+      if (u.protocol !== "https:" && u.protocol !== "http:")
+        throw new Error("protocol");
+      finalUrl = u.toString();
+    } catch {
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_FINAL_URL_REQUIRED",
+        400,
+        "Informe uma URL final válida (landing) para o anúncio.",
+      );
+    }
+    const account = await this.connectedAccount(context),
+      accessToken = await this.refreshAccessToken(account.refreshToken),
+      customerId = account.customerId,
+      // Google Ads budgets are DAILY amounts in micros (1 BRL = 1.000.000 micros).
+      dailyBudgetMicros = Math.round((monthly * 1_000_000) / 30),
+      today = new Date().toISOString().slice(0, 10).replace(/-/g, ""),
+      campaignName = String(input.campaignName || "Campanha MODO").slice(0, 160),
+      adGroupName = String(input.adGroupName || `${campaignName} | Grupo 1`).slice(0, 160);
+
+    const [budgetResult] = await this.mutate(
+      customerId,
+      "campaignBudgets",
+      [
+        {
+          create: {
+            name: `${campaignName} | Orçamento`,
+            deliveryMethod: "STANDARD",
+            amountMicros: String(dailyBudgetMicros),
+            explicitlyShared: false,
+          },
+        },
+      ],
+      accessToken,
+    );
+    const budgetResourceName = String(budgetResult?.resourceName || "");
+    if (!budgetResourceName)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_EMPTY",
+        502,
+        "O Google Ads não retornou o orçamento criado.",
+      );
+
+    const [campaignResult] = await this.mutate(
+      customerId,
+      "campaigns",
+      [
+        {
+          create: {
+            name: campaignName,
+            // NEVER ENABLED on creation. A human enables it in Google Ads
+            // after reviewing the paused campaign. No unpause endpoint exists.
+            status: "PAUSED",
+            advertisingChannelType: "SEARCH",
+            campaignBudget: budgetResourceName,
+            manualCpc: {},
+            networkSettings: {
+              targetGoogleSearch: true,
+              targetSearchNetwork: true,
+              targetContentNetwork: false,
+              targetPartnerSearchNetwork: false,
+            },
+            // Required in v25 (Add Campaigns sample). Brazil is out of scope
+            // of EU political ads; the declaration is still mandatory.
+            containsEuPoliticalAdvertising: "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING",
+            startDate: today,
+          },
+        },
+      ],
+      accessToken,
+    );
+    const campaignResourceName = String(campaignResult?.resourceName || "");
+    if (!campaignResourceName)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_EMPTY",
+        502,
+        "O Google Ads não retornou a campanha criada.",
+      );
+
+    const cpcBidMicros = Math.round(
+      (Number.isFinite(Number(input.cpcBrl)) && Number(input.cpcBrl) > 0
+        ? Number(input.cpcBrl)
+        : 0.5) * 1_000_000,
+    );
+    const [adGroupResult] = await this.mutate(
+      customerId,
+      "adGroups",
+      [
+        {
+          create: {
+            name: adGroupName,
+            status: "PAUSED",
+            campaign: campaignResourceName,
+            type: "SEARCH_STANDARD",
+            cpcBidMicros: String(cpcBidMicros),
+          },
+        },
+      ],
+      accessToken,
+    );
+    const adGroupResourceName = String(adGroupResult?.resourceName || "");
+    if (!adGroupResourceName)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_EMPTY",
+        502,
+        "O Google Ads não retornou o grupo de anúncios criado.",
+      );
+
+    const [adResult] = await this.mutate(
+      customerId,
+      "adGroupAds",
+      [
+        {
+          create: {
+            adGroup: adGroupResourceName,
+            status: "PAUSED",
+            ad: {
+              finalUrls: [finalUrl],
+              responsiveSearchAd: {
+                headlines: headlines.map(GoogleAdsService.textAsset),
+                descriptions: descriptions.map(GoogleAdsService.textAsset),
+              },
+            },
+          },
+        },
+      ],
+      accessToken,
+    );
+    const adResourceName = String(adResult?.resourceName || "");
+    if (!adResourceName)
+      throw new GoogleAdsError(
+        "GOOGLE_ADS_MUTATE_EMPTY",
+        502,
+        "O Google Ads não retornou o anúncio criado.",
+      );
+
+    // Keywords are optional and never invented. If they fail, the paused
+    // campaign/ad already exist and are returned — the caller persists the
+    // partial result and reports keywordsError instead of failing silently.
+    const keywords = [...new Set((input.keywords || []).map((k) => k.trim()).filter(Boolean))].slice(
+      0,
+      20,
+    );
+    let keywordResourceNames: string[] = [];
+    let keywordsError: string | undefined;
+    if (keywords.length) {
+      try {
+        const results = await this.mutate(
+          customerId,
+          "adGroupCriteria",
+          keywords.map((text) => ({
+            create: {
+              adGroup: adGroupResourceName,
+              status: "ENABLED",
+              keyword: { text, matchType: "BROAD" },
+            },
+          })),
+          accessToken,
+        );
+        keywordResourceNames = results.map((r: any) => String(r?.resourceName || "")).filter(Boolean);
+      } catch (e) {
+        keywordsError = e instanceof Error ? e.message : "Falha ao criar palavras-chave.";
+      }
+    }
+
+    return {
+      customerId,
+      budgetResourceName,
+      campaignResourceName,
+      adGroupResourceName,
+      adResourceName,
+      keywordResourceNames,
+      dailyBudgetMicros,
+      status: "PAUSED",
+      ...(keywordsError ? { keywordsError } : {}),
     };
   }
 }

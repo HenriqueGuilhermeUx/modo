@@ -134,6 +134,25 @@ services:
         value: v25.0
       - key: INSTAGRAM_GRAPH_BASE_URL
         value: https://graph.instagram.com
+      # Google Ads — ativação de campanhas v1 (docs/GOOGLE-ADS-ACTIVATION-V1.md).
+      # Valores ficam só no painel do Render (sync: false). Sem eles, o
+      # readiness fica configured:false e a ativação, desligada — por desenho.
+      - key: GOOGLE_ADS_CLIENT_ID
+        sync: false
+      - key: GOOGLE_ADS_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_ADS_MODO_REDIRECT_URI
+        value: https://modo-api-3m10.onrender.com/api/v1/media-connections/google_ads/oauth/callback
+      - key: GOOGLE_ADS_TOKEN_ENCRYPTION_SECRET
+        sync: false
+      - key: GOOGLE_ADS_DEVELOPER_TOKEN
+        sync: false
+      - key: GOOGLE_ADS_LOGIN_CUSTOMER_ID
+        sync: false
+      - key: GOOGLE_ADS_ACTIVATION_ENABLED
+        value: false
+      - key: GOOGLE_ADS_ACTIVATION_MONTHLY_CAP_BRL
+        value: 500
       - key: FACEBOOK_APP_ID
         sync: false
       - key: FACEBOOK_APP_SECRET

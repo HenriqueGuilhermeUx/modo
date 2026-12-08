@@ -27,6 +27,8 @@
     "./niche-templates": {"types": "./src/niche-templates.ts", "import": "./dist/niche-templates.js"},
     "./professional-ethics": {"types": "./src/professional-ethics.ts", "import": "./dist/professional-ethics.js"},
     "./muse-connector": {"types": "./src/muse-connector.ts", "import": "./dist/muse-connector.js"},
+    "./partner-marketplace": {"types": "./src/partner-marketplace.ts", "import": "./dist/partner-marketplace.js"},
+    "./marketplace": {"types": "./src/marketplace.ts", "import": "./dist/marketplace.js"},
     "./avatar-video": {"types": "./src/avatar-video.ts", "import": "./dist/avatar-video.js"}
   },
   "files": ["dist"],

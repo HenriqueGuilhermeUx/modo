@@ -133,3 +133,34 @@ export const updateAdminPartnerApplication = (
     method: "PATCH",
     body: JSON.stringify(input),
   });
+
+/**
+ * Aprovar candidatura → criar conta de parceiro (Fase A, §3.1): usuário com
+ * papel partner, registro em modo_partners, organização do parceiro e
+ * convite de definição de senha. Não cria assinatura paga automaticamente.
+ * Endpoint do backend da Fase A (outra frente); o botão do admin já chama
+ * este path exato.
+ */
+export const approvePartnerApplication = (id: string) =>
+  request<{ partnerId?: string; message?: string }>(
+    `/api/v1/admin/partners/${encodeURIComponent(id)}/approve-application`,
+    { method: "POST" },
+  );
+
+export type SupportProposalInput = {
+  amountCents?: number | null;
+  deadlineDays?: number | null;
+  message?: string;
+};
+
+/**
+ * Enviar proposta de valor/prazo do transbordo (§5, Fase B). O valor é a
+ * proposta do pedido — a fee do transbordo será definida após o piloto.
+ * Endpoint do backend da Fase B (outra frente); o formulário do admin já
+ * chama este path exato.
+ */
+export const sendSupportProposal = (id: string, input: SupportProposalInput) =>
+  request(`/api/v1/admin/human-operations/support-requests/${encodeURIComponent(id)}/proposal`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });

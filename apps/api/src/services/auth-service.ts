@@ -12,7 +12,7 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 
 const { Pool: PgPool } = pg;
 
-type Role = "owner" | "admin" | "member";
+type Role = "owner" | "admin" | "member" | "partner";
 
 export interface AuthContext {
   user: UserPublic;
@@ -225,6 +225,105 @@ export class AuthService {
       return;
     }
     this.sessions.delete(tokenHash);
+  }
+
+  /**
+   * Cria a conta de um parceiro aprovado: usuário com papel `partner`
+   * numa organização própria. A senha nasce aleatória e inutilizável — o
+   * parceiro define a senha real pelo convite de definição de senha
+   * (72h, uso único). Não cria sessão nem assinatura: sem assinatura
+   * ativa, o painel abre em modo somente leitura.
+   */
+  async createPartnerAccount(input: {
+    name: string;
+    email: string;
+    organizationName: string;
+  }): Promise<{ userId: string; organizationId: string }> {
+    const email = normalizeEmail(input.email);
+    const now = new Date();
+    const userId = randomUUID();
+    const organizationId = randomUUID();
+    // Senha aleatória que ninguém conhece; a definição real acontece
+    // pelo token de 72h gerado na aprovação.
+    const salt = randomBytes(16).toString("hex");
+    const passwordHash = hashPassword(randomBytes(32).toString("base64url"), salt);
+
+    if (this.pool) {
+      const client = await this.requirePool().connect();
+      try {
+        await client.query("BEGIN");
+        const existing = await client.query("SELECT id FROM modo_users WHERE email = $1", [email]);
+        if (existing.rowCount) {
+          throw new AuthError("EMAIL_ALREADY_EXISTS", 409, "Já existe uma conta com este e-mail.");
+        }
+        await client.query(
+          `INSERT INTO modo_users(id, name, email, password_hash, password_salt, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [userId, input.name, email, passwordHash, salt, now],
+        );
+        await client.query(
+          `INSERT INTO modo_organizations(id, name, created_at) VALUES ($1, $2, $3)`,
+          [organizationId, input.organizationName, now],
+        );
+        await client.query(
+          `INSERT INTO modo_memberships(user_id, organization_id, role) VALUES ($1, $2, 'partner')`,
+          [userId, organizationId],
+        );
+        await client.query("COMMIT");
+        return { userId, organizationId };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if ([...this.users.values()].some((user) => user.email === email)) {
+      throw new AuthError("EMAIL_ALREADY_EXISTS", 409, "Já existe uma conta com este e-mail.");
+    }
+    this.users.set(userId, {
+      id: userId,
+      name: input.name,
+      email,
+      passwordHash,
+      passwordSalt: salt,
+      createdAt: now,
+    });
+    this.organizations.set(organizationId, {
+      id: organizationId,
+      name: input.organizationName,
+      createdAt: now,
+    });
+    this.memberships.set(userId, [{ userId, organizationId, role: "partner" }]);
+    this.brands.set(organizationId, []);
+    return { userId, organizationId };
+  }
+
+  /** Define a senha de um usuário e encerra todas as sessões dele. */
+  async setPassword(userId: string, password: string): Promise<void> {
+    const salt = randomBytes(16).toString("hex");
+    const passwordHash = hashPassword(password, salt);
+    if (this.pool) {
+      const result = await this.pool.query(
+        `UPDATE modo_users SET password_hash=$2, password_salt=$3 WHERE id=$1`,
+        [userId, passwordHash, salt],
+      );
+      if (!result.rowCount) {
+        throw new AuthError("USER_NOT_FOUND", 404, "Usuário não encontrado.");
+      }
+      await this.pool.query("DELETE FROM modo_sessions WHERE user_id=$1", [userId]);
+      return;
+    }
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new AuthError("USER_NOT_FOUND", 404, "Usuário não encontrado.");
+    }
+    user.passwordHash = passwordHash;
+    user.passwordSalt = salt;
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.userId === userId) this.sessions.delete(tokenHash);
+    }
   }
 
   async listBrands(organizationId: string): Promise<Brand[]> {

@@ -10,10 +10,14 @@ interface Options {
   emailFrom?: string;
   emailTo?: string;
   publicWebUrl?: string;
+  /** Instância compartilhada (createApp): sem ela, cada registro criaria
+   * um PartnerService próprio e, no modo memória, as candidaturas de um
+   * não seriam visíveis ao outro (ex.: aprovação do marketplace). */
+  service?: PartnerService;
 }
 
 export async function registerPartnerRoutes(app: FastifyInstance, options: Options) {
-  const service = new PartnerService(options);
+  const service = options.service ?? new PartnerService(options);
   const notifier = new PartnerNotifier(options);
   await service.initialize();
   app.addHook("onClose", async () => service.close());

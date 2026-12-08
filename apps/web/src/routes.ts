@@ -49,6 +49,9 @@ export type RouteKey =
   | "signal"
   | "creativeEngine"
   | "content"
+  | "partnerDashboard"
+  | "brandPartner"
+  | "brandReport"
   | "portal"
   | "landing";
 
@@ -99,6 +102,9 @@ export const ROUTES: ReadonlyArray<readonly [Matcher, RouteKey]> = [
     "agencyWorkspace",
   ],
   [prefix("/app/mobile"), "mobilePwa"],
+  [prefix("/app/parceiro"), "partnerDashboard"],
+  [({ path }) => /^\/app\/marca\/[^/]+\/parceiro$/.test(path), "brandPartner"],
+  [({ path }) => /^\/app\/marca\/[^/]+\/relatorio$/.test(path), "brandReport"],
   [prefix("/app/onboarding"), "onboarding"],
   [prefix("/app/studio/"), "studio"],
   [exact("/app/video-lab"), "videoLab"],

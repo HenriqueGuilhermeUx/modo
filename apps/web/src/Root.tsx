@@ -31,6 +31,9 @@ const DataDeletionPage = lazy(() =>
 const LinkedInWorkspace = lazy(() => import("./LinkedInWorkspace"));
 const OnboardingWorkspace = lazy(() => import("./OnboardingWorkspace"));
 const PartnerAdminWorkspace = lazy(() => import("./PartnerAdminWorkspace"));
+const PartnerDashboard = lazy(() => import("./PartnerDashboard"));
+const BrandPartnerPortal = lazy(() => import("./BrandPartnerPortal"));
+const MonthlyReportPage = lazy(() => import("./MonthlyReportPage"));
 const PartnerAgencyEntryAddon = lazy(() => import("./PartnerAgencyEntryAddon"));
 const PartnerLanding = lazy(() => import("./PartnerLanding"));
 const PasswordRecoveryEntry = lazy(() => import("./PasswordRecoveryEntry"));
@@ -137,6 +140,9 @@ const PAGES: Record<Exclude<RouteKey, "redirectHome">, () => ReactNode> = {
   signal: () => <SignalWorkspace />,
   creativeEngine: () => <CreativeEngineWorkspace />,
   content: () => <ContentWorkspace />,
+  partnerDashboard: () => <PartnerDashboard />,
+  brandPartner: () => <BrandPartnerPortal />,
+  brandReport: () => <MonthlyReportPage />,
   portal: () => (
     <>
       <Portal />

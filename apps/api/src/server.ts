@@ -5,13 +5,11 @@ import { N8nDiagnosticProvider } from "./providers/n8n-diagnostic-provider.js";
 import { OpenAiDiagnosticProvider } from "./providers/openai-diagnostic-provider.js";
 import { registerAgencyApprovalRoutes } from "./routes/agency-approval-routes.js";
 import { registerAvatarVideoRoutes } from "./routes/avatar-video-routes.js";
-import { registerHumanOperationsRoutes } from "./routes/human-operations-routes.js";
 import { registerMetricoolRoutes } from "./routes/metricool-routes.js";
 import { registerNativeLinkedInV2Routes } from "./routes/native-linkedin-v2-routes.js";
 import { registerNativePublisherV2Routes } from "./routes/native-publisher-v2-routes.js";
 import { registerNexOfficeMarketingRoutes } from "./routes/nexoffice-marketing-routes.js";
 import { registerNexOfficeRoutes } from "./routes/nexoffice-routes.js";
-import { registerPartnerRoutes } from "./routes/partner-routes.js";
 import { registerStrategyNetworkRoutes } from "./routes/strategy-network-routes.js";
 import { registerVideoRoutes } from "./routes/video-routes.js";
 import { registerWorkspaceAuthRoutes } from "./routes/workspace-auth-routes.js";
@@ -103,6 +101,12 @@ const app = await createApp({
   instagramApiVersion: config.INSTAGRAM_API_VERSION,
   instagramGraphBaseUrl: config.INSTAGRAM_GRAPH_BASE_URL,
   publicWebUrl: config.PUBLIC_WEB_URL,
+  resendApiKey: config.RESEND_API_KEY,
+  humanSupportEmailFrom: config.HUMAN_SUPPORT_EMAIL_FROM,
+  humanSupportEmailTo: config.HUMAN_SUPPORT_EMAIL_TO,
+  emailFrom: config.HUMAN_SUPPORT_EMAIL_FROM,
+  emailTo: config.HUMAN_SUPPORT_EMAIL_TO,
+  partnerPayoutEncryptionSecret: process.env.PARTNER_PAYOUT_ENCRYPTION_SECRET,
 });
 
 await app.register(async (scope) => {
@@ -261,19 +265,9 @@ await registerStrategyNetworkRoutes(app, {
   publicWebUrl: config.PUBLIC_WEB_URL,
 });
 
-await registerPartnerRoutes(app, {
-  databaseUrl: config.DATABASE_URL,
-  databaseSsl: config.DATABASE_SSL,
-  resendApiKey: config.RESEND_API_KEY,
-  emailFrom: config.HUMAN_SUPPORT_EMAIL_FROM,
-  emailTo: config.HUMAN_SUPPORT_EMAIL_TO,
-  publicWebUrl: config.PUBLIC_WEB_URL,
-});
-
-await registerHumanOperationsRoutes(app, {
-  databaseUrl: config.DATABASE_URL,
-  databaseSsl: config.DATABASE_SSL,
-});
+// As rotas de parceiros, operações humanas e relatório mensal são registradas
+// dentro de createApp (app.ts) — o server as recebe por ali. Registrar de
+// novo aqui duplicaria as rotas e derrubaria o boot do Fastify.
 
 await app.register(async (scope) => {
   await registerAgencyApprovalRoutes(scope, {

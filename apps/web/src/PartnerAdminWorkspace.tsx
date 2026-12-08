@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getAdminToken } from "./admin-api";
 import {
   type AdminPartnerApplication,
+  approvePartnerApplication,
   listAdminPartnerApplications,
   updateAdminPartnerApplication,
 } from "./human-operations-api";
@@ -113,6 +114,29 @@ export default function PartnerAdminWorkspace() {
     }
   }
 
+  async function approve(item: AdminPartnerApplication) {
+    setBusyId(item.id);
+    setError("");
+    setSuccess("");
+    try {
+      await approvePartnerApplication(item.id);
+      await load();
+      setSuccess(
+        `Candidatura de ${item.companyName} aprovada: conta de parceiro criada. O parceiro define a senha pelo convite e escolhe o plano Agência no checkout.`,
+      );
+    } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Não foi possível aprovar a candidatura.";
+      setError(
+        /not found/i.test(message)
+          ? "O endpoint de aprovação (backend Fase A) ainda não está disponível. A candidatura continua na fila."
+          : message,
+      );
+    } finally {
+      setBusyId("");
+    }
+  }
+
   if (loading) {
     return (
       <main className="admin-login">
@@ -147,8 +171,8 @@ export default function PartnerAdminWorkspace() {
             <h1>Seleção dos Founding Partners.</h1>
             <p>
               Fila interna para avaliar operações que já atendem clientes, registrar a conversa de
-              aderência e escolher os primeiros pilotos. Aprovação não cria contrato, assinatura
-              Agency ou exclusividade automaticamente.
+              aderência e escolher os primeiros pilotos. Aprovar cria a conta de parceiro (login
+              próprio + perfil); não cria assinatura Agência paga nem exclusividade automaticamente.
             </p>
           </div>
           <div className="human-admin-stats">
@@ -282,6 +306,16 @@ export default function PartnerAdminWorkspace() {
               </label>
 
               <footer>
+                {["received", "under_review", "interview"].includes(item.status) && (
+                  <button
+                    type="button"
+                    className="button button-small button-primary"
+                    disabled={busyId === item.id}
+                    onClick={() => void approve(item)}
+                  >
+                    Aprovar → criar conta
+                  </button>
+                )}
                 {item.websiteUrl && (
                   <a href={item.websiteUrl} target="_blank" rel="noreferrer">
                     Abrir site ↗

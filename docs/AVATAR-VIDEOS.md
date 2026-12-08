@@ -142,3 +142,4 @@ fica visível como "em breve", não quebra nada.
 3. Ligar a venda dos pacotes avulsos ao `grantPack` (webhook Woovi/Stripe)
    e o checkout do vídeo extra (R$ 19) e do re-render extra (R$ 9).
 4. Validar com Postgres real (hoje os testes rodam em memória).
+

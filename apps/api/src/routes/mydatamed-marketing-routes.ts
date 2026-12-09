@@ -27,9 +27,8 @@
 //   POST /api/v1/internal/mydatamed/marketing/v1/content/drafts/:id/approve
 //   GET  /api/v1/internal/mydatamed/marketing/v1/insights
 //
-// PENDENTE antes de ligar em staging: registrar
-// registerMyDataMedMarketingRoutes no servidor (onde o NexOffice já é
-// registrado) e rodar o build de apps/api para validar os tipos. A rota de
+// PENDENTE antes de ligar em staging: rodar o build de apps/api para
+// validar os tipos e configurar MYDATAMED_SERVICE_KEY no Render. A rota de
 // provisionamento só usa o perfil público do profissional — nunca dado de
 // paciente (ver blueprint §5.2).
 

@@ -108,6 +108,8 @@ const app = await createApp({
   emailFrom: config.HUMAN_SUPPORT_EMAIL_FROM,
   emailTo: config.HUMAN_SUPPORT_EMAIL_TO,
   partnerPayoutEncryptionSecret: process.env.PARTNER_PAYOUT_ENCRYPTION_SECRET,
+  staffAssistantUrl: process.env.STAFF_MODO_ASSISTANT_URL,
+  staffModoServiceKey: process.env.STAFF_MODO_SERVICE_KEY,
 });
 
 await app.register(async (scope) => {

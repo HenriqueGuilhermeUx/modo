@@ -36,6 +36,7 @@ import { registerPartnerMarketplaceRoutes } from "./routes/partner-marketplace-r
 import { registerPartnerRoutes } from "./routes/partner-routes.js";
 import { registerPlatformAdminRoutes } from "./routes/platform-admin-routes.js";
 import { registerSourceRoutes } from "./routes/source-routes.js";
+import { registerStaffMayaRoutes } from "./routes/staff-maya-routes.js";
 import { registerStudioRoutes } from "./routes/studio-routes.js";
 import { assertPublicHttpUrl } from "./security/public-url.js";
 import { ActivationService } from "./services/activation-service.js";
@@ -114,6 +115,8 @@ export interface CreateAppOptions {
   // dos serviços do marketplace. Em produção, nada é passado.
   supportRequests?: SupportRequestService;
   partnerPayouts?: PartnerPayoutService;
+  staffAssistantUrl?: string;
+  staffModoServiceKey?: string;
 }
 
 function bearerToken(request: FastifyRequest) {
@@ -378,6 +381,13 @@ export async function createApp(options: CreateAppOptions) {
     auth,
     databaseUrl: options.databaseUrl,
     databaseSsl: options.databaseSsl,
+  });
+  await registerStaffMayaRoutes(app, {
+    auth,
+    billing,
+    content,
+    staffAssistantUrl: options.staffAssistantUrl,
+    staffModoServiceKey: options.staffModoServiceKey,
   });
   await registerPartnerMarketplaceRoutes(app, {
     auth,

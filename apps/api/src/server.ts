@@ -8,6 +8,7 @@ import { registerAvatarVideoRoutes } from "./routes/avatar-video-routes.js";
 import { registerMetricoolRoutes } from "./routes/metricool-routes.js";
 import { registerNativeLinkedInV2Routes } from "./routes/native-linkedin-v2-routes.js";
 import { registerNativePublisherV2Routes } from "./routes/native-publisher-v2-routes.js";
+import { registerMyDataMedMarketingRoutes } from "./routes/mydatamed-marketing-routes.js";
 import { registerNexOfficeMarketingRoutes } from "./routes/nexoffice-marketing-routes.js";
 import { registerNexOfficeRoutes } from "./routes/nexoffice-routes.js";
 import { registerStrategyNetworkRoutes } from "./routes/strategy-network-routes.js";
@@ -253,6 +254,16 @@ await registerNexOfficeMarketingRoutes(app, {
   intelligenceCallbackSecret: config.INTELLIGENCE_CALLBACK_SECRET,
   publicApiUrl: config.PUBLIC_API_URL,
   intelligenceRequestTimeoutMs: config.INTELLIGENCE_REQUEST_TIMEOUT_MS,
+});
+
+await registerMyDataMedMarketingRoutes(app, {
+  serviceKey: process.env.MYDATAMED_SERVICE_KEY,
+  databaseUrl: config.DATABASE_URL,
+  databaseSsl: config.DATABASE_SSL,
+  openAiApiKey: config.OPENAI_API_KEY,
+  openAiTextModel: config.OPENAI_TEXT_MODEL,
+  openAiImageModel: config.OPENAI_IMAGE_MODEL,
+  publicApiUrl: config.PUBLIC_API_URL,
 });
 
 await registerStrategyNetworkRoutes(app, {

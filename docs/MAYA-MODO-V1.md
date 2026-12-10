@@ -37,7 +37,7 @@ para aprovação em 1 toque. Ela nunca executa sozinha.
 - Sem service key → 503 `staff_modo_bridge_not_configured`. Sem workspace →
   400. Contexto de outra organização → 403 `workspace_mismatch`.
 - Resposta: `{ ok, response, workspaceId, correlationId, privacyMode:
-  modo_context_only, personalMemoryAccess: false, externalActions: false,
+  'modo_context_only', personalMemoryAccess: false, externalActions: false,
   authorityLevel: 1, usage? }`.
 - O gateway `staff-capabilities.mts` conhece a fonte `modo` (auth por
   `STAFF_MODO_SERVICE_KEY`) mas não oferece capability a ela: qualquer pedido

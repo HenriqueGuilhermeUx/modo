@@ -19,9 +19,11 @@ import { AuthError, AuthService } from "../services/auth-service.js";
 import { BillingService } from "../services/billing-service.js";
 import {
   createDocWalletSignature, docWalletHiddenEnabled, docWalletPlanForModoPlan,
-  DocWalletHiddenError, parseDocWalletWebhookEvent, verifyDocWalletWebhook,
+  DocWalletHiddenError, getDocWalletUsage, parseDocWalletWebhookEvent,
+  processDocWalletWebhookOnce, verifyDocWalletWebhook,
   DOCWALLET_PLAN_LIMITS, type CreateSignatureInput,
 } from "../services/docwallet-hidden.js";
+import { createDocWalletWebhookStore } from "../services/docwallet-webhook-store.js";
 
 interface Options {
   databaseUrl?: string;
@@ -75,8 +77,14 @@ export async function registerDocWalletHiddenRoutes(app: FastifyInstance, option
       const clientRef = String(body.externalRef ?? "").trim();
       if (!clientRef)
         return reply.code(400).send({ ok: false, error: "externalRef obrigatorio" });
+      if (body.signatureMode === "icp" && typeof body.pdfBase64 !== "string")
+        return reply.code(400).send({ ok: false, error: "icp_requires_pdf",
+          message: "Assinatura ICP-Brasil exige o PDF original." });
       const input: CreateSignatureInput = {
         externalRef: `${context.organization.id}:${clientRef}`,
+        // workspace_ref/limites: derivados no cliente de servico a partir
+        // da organizacao da sessao + plano do billing. Corpo nunca manda.
+        workspaceRef: String(context.organization.id), planCode,
         title: String(body.title ?? "Contrato"),
         contentText: typeof body.contentText === "string" ? body.contentText : undefined,
         pdfBase64: typeof body.pdfBase64 === "string" ? body.pdfBase64 : undefined,
@@ -96,7 +104,32 @@ export async function registerDocWalletHiddenRoutes(app: FastifyInstance, option
           e.code === "quota_exceeded" ? 402
           : e.code === "invalid_input" ? 400
           : e.code === "disabled" || e.code === "not_configured" ? 503 : 502,
-        ).send({ ok: false, error: e.code, message: e.message, limit: e.limit });
+        ).send({ ok: false, error: e.code, message: e.message, limit: e.limit, quota: e.quota ?? null });
+      req.log.error(e);
+      return reply.code(502).send({ ok: false, error: "upstream" });
+    }
+  });
+
+  app.get("/api/v1/documents/status", async (req, reply) => {
+    if (!docWalletHiddenEnabled())
+      return reply.code(503).send({ ok: false, error: "disabled" });
+    try {
+      const { auth, billing } = await getServices();
+      const context = await auth.authenticate(bearerToken(req));
+      const usage = await billing.getUsage(context.organization.id);
+      if (!["active", "retrying"].includes(usage.status))
+        return reply.code(403).send({ ok: false, error: "subscription_inactive" });
+      const planCode = docWalletPlanForModoPlan(usage.plan);
+      if (!planCode)
+        return reply.code(403).send({ ok: false, error: "plan_not_eligible" });
+      const backendUsage = await getDocWalletUsage({
+        workspaceRef: String(context.organization.id),
+      }).catch(() => null);
+      return reply.send({ ok: true, planCode,
+        limits: DOCWALLET_PLAN_LIMITS[planCode], backendUsage });
+    } catch (e) {
+      if (e instanceof AuthError)
+        return reply.code(e.statusCode).send({ ok: false, error: e.code, message: e.message });
       req.log.error(e);
       return reply.code(502).send({ ok: false, error: "upstream" });
     }
@@ -112,9 +145,25 @@ export async function registerDocWalletHiddenRoutes(app: FastifyInstance, option
       process.env.DOCWALLET_WEBHOOK_SECRET);
     if (!ok) return reply.code(401).send({ ok: false, error: "invalid_signature" });
     const event = parseDocWalletWebhookEvent(raw);
-    if (!event) return reply.code(400).send({ ok: false, error: "invalid_event" });
-    // TODO: persistir com idempotencia por event.eventId e atualizar o
-    // contrato local pelo event.signature.id (sem external_ref no payload).
-    return reply.send({ ok: true, accepted: event.type, eventId: event.eventId });
+    if (!event || event.type !== "signature.completed")
+      return reply.code(400).send({ ok: false, error: "invalid_event" });
+    const headerEventId = req.headers["x-docwallet-event-id"];
+    if (headerEventId && headerEventId !== event.eventId)
+      return reply.code(400).send({ ok: false, error: "event_id_mismatch" });
+    try {
+      // Dedupe persistente por eventId (tabela SQL_DOCWALLET_WEBHOOK_EVENTS.sql,
+      // nao aplicada): replay = 200 sem reprocessar.
+      const store = createDocWalletWebhookStore({
+        databaseUrl: options.databaseUrl, databaseSsl: options.databaseSsl });
+      const { duplicate } = await processDocWalletWebhookOnce(event.eventId, store, async () => {
+        req.log.info({ eventId: event.eventId, signatureId: event.signature?.id },
+          "DocWallet signature.completed");
+        // TODO pos-tabela: atualizar contrato local pelo signature.id.
+      });
+      return reply.send({ ok: true, accepted: event.type, eventId: event.eventId, duplicate });
+    } catch (e) {
+      req.log.error(e);
+      return reply.code(503).send({ ok: false, error: "dedupe_store_unavailable" });
+    }
   });
 }

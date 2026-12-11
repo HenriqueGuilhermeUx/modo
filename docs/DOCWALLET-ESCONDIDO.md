@@ -118,3 +118,38 @@ ao cliente final sem teste ponta a ponta.
   1/3 por marca/cliente para um cliente nao consumir a franquia inteira.
 - Nada de publicacao/Instagram envolvido; documento e so contrato/termo.
 
+## Rodada 3 (11/12/2026) — contrato novo do backend #41 (frente A em paralelo)
+
+- `POST /api/service/v1/documents` e `/signatures` agora enviam
+  `workspace_ref` (prefixado pelo produto, derivado SO da sessao no
+  servidor — id interno, sem PII) e `workspace_limits`
+  `{documents, electronic_signatures, icp_signatures}` derivados da tabela
+  do plano de origem resolvido no servidor. Browser nunca manda
+  workspace/limites (campos do corpo sao ignorados/nao lidos).
+- `402 service_quota` novo `{scope:"workspace"|"account", metric, limit,
+  used, workspace_ref, period}`: cliente expoe `quota` e mensagem clara
+  (workspace = franquia do plano acabou, upgrade/proximo mes; account =
+  limite geral do servico, suporte/proximo periodo). Formato legado
+  `limit{kind}` continua aceito na leitura.
+- `GET /api/service/v1/usage?workspace_ref=&period=YYYY-MM` (sem
+  workspace = agregado da conta).
+- `signature_mode:"icp"` exige `pdf_base64`: recusado localmente (UI +
+  servidor + nucleo) sem rede; texto so na eletronica.
+- Webhook: so `signature.completed`, HMAC `t.rawBody`
+  (`X-DocWallet-Signature`), `X-DocWallet-Event-Id` conferido com o
+  payload, dedupe persistente por eventId (insert unique; replay = 200
+  sem reprocessar; store indisponivel = 503 p/ retry, nunca 200 sem
+  dedupe). Tabela SQL incluida na PR, NAO aplicada.
+- Flags seguem DESLIGADAS; nada mergeado/publicado nesta rodada. Ordem de
+  merge: #41 -> rebase #40 -> #31 -> #32 -> escondidos. Flags/chaves/SQL
+  so pos merge+deploy+staging (1 workspace piloto, teste real completo).
+
+- Modo: workspace = organizacao da sessao (`modo:<org_id>`), plano do
+  billing. Mapeamento confirmado no codigo (PublicPlanSlug/
+  BillingWorkspace): Essencial=`start` 100/10/3, Presenca=`presenca`
+  500/30/10, Agencia=`agency_professional` 2000/100/30 (legados
+  pro/business/agency_studio/agency na mesma franquia); `trial` sem
+  franquia. UI autenticada montada no BillingWorkspace (flag
+  `VITE_DOCWALLET_HIDDEN_ENABLED` off = invisivel) + `GET
+  /api/v1/documents/status` (flag off = 503). Dedupe em
+  `docwallet_webhook_events` no Postgres do Modo (SQL nao aplicado).

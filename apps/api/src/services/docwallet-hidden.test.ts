@@ -2,13 +2,15 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   checkDocWalletQuota, createDocWalletDocument, createDocWalletSignature,
-  docWalletHiddenEnabled, getDocWalletUsage, parseDocWalletWebhookEvent,
+  docWalletHiddenEnabled, docWalletPlanForModoPlan, getDocWalletUsage,
+  parseDocWalletWebhookEvent, processDocWalletWebhookOnce,
   verifyDocWalletWebhook, DOCWALLET_PLAN_LIMITS,
 } from "./docwallet-hidden.js";
 
 // Contrato REAL docwallet-backend PR #41 (rodada 2 reconciliacao A x D).
 const env = { DOCWALLET_HIDDEN_ENABLED: "true", DOCWALLET_BASE_URL: "https://dw.example", DOCWALLET_API_KEY: "dwsk_abc.segredo" };
 const sigInput = { externalRef: "doc-1", title: "Contrato", contentText: "texto",
+  workspaceRef: "org-9", planCode: "agencia" as const,
   parties: [{ name: "Ana", email: "ana@example.com" }], signatureMode: "electronic" as const };
 
 describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", () => {
@@ -23,7 +25,7 @@ describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", ()
     await expect(createDocWalletSignature(sigInput, { env: { DOCWALLET_HIDDEN_ENABLED: "true" } }))
       .rejects.toMatchObject({ code: "not_configured" });
   });
-  it("assinatura: POST /signatures, sem X-DocWallet-Product/workspace/plan no payload", async () => {
+  it("assinatura: workspace_ref/limites derivados da sessao+plano (rodada 3)", async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ success: true,
       signature: { id: "s1", status: "pending", mode: "electronic",
         source: { kind: "text_fallback" }, parties: [] } }),
@@ -36,7 +38,9 @@ describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", ()
     expect(init.headers["x-docwallet-product"]).toBeUndefined();
     const payload = JSON.parse(init.body);
     expect(payload.content).toBe("texto");
-    expect(payload.workspace_ref).toBeUndefined();
+    expect(payload.workspace_ref).toBe("modo:org-9");
+    expect(payload.workspace_limits).toEqual(
+      { documents: 2000, electronic_signatures: 100, icp_signatures: 30 });
     expect(payload.plan_code).toBeUndefined();
     expect(payload.file_base64).toBeUndefined();
   });
@@ -45,7 +49,8 @@ describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", ()
       document: { id: "d1", title: "Contrato", filename: "c.pdf", sha256: "abc",
         sizeBytes: 10, externalRef: "doc-1" } }), { status: 201 }));
     const out = await createDocWalletDocument(
-      { externalRef: "doc-1", title: "Contrato", pdfBase64: "JVBERi0=", filename: "c.pdf" },
+      { externalRef: "doc-1", title: "Contrato", pdfBase64: "JVBERi0=", filename: "c.pdf",
+        workspaceRef: "org-9", planCode: "presenca" },
       { env, fetchFn: fetchFn as any });
     expect(out.documentId).toBe("d1");
     const [url, init]: any[] = fetchFn.mock.calls[0] as any;
@@ -54,17 +59,21 @@ describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", ()
   });
   it("402 service_quota mapeado com limit", async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ success: false,
-      error: "Quota", code: "service_quota", limit: { kind: "signatures", limit: 30, used: 30 } }),
+      error: "Quota", code: "service_quota", scope: "workspace",
+      metric: "electronic_signatures", limit: 100, used: 100,
+      workspace_ref: "modo:org-9", period: "2026-12" }),
       { status: 402 }));
     await expect(createDocWalletSignature(sigInput, { env, fetchFn: fetchFn as any }))
-      .rejects.toMatchObject({ code: "quota_exceeded", limit: { kind: "signatures" } });
+      .rejects.toMatchObject({ code: "quota_exceeded",
+        quota: { scope: "workspace", metric: "electronic_signatures", limit: 100, used: 100 } });
   });
-  it("usage sem query", async () => {
+  it("usage por workspace/periodo", async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ success: true,
       product: "modo", originPlan: "pro", period: "2026-12",
       usage: { documents: 0, signatures: 1, icp: 0, whatsapp: 0 }, quotas: {} }), { status: 200 }));
-    await getDocWalletUsage({ env, fetchFn: fetchFn as any });
-    expect((fetchFn.mock.calls[0] as any)[0]).toBe("https://dw.example/api/service/v1/usage");
+    await getDocWalletUsage({ env, fetchFn: fetchFn as any, workspaceRef: "org-9", period: "2026-12" });
+    expect((fetchFn.mock.calls[0] as any)[0])
+      .toBe("https://dw.example/api/service/v1/usage?workspace_ref=modo%3Aorg-9&period=2026-12");
   });
   it("quota local: bloqueia no teto e avisa em 80%", () => {
     const limit = DOCWALLET_PLAN_LIMITS.agencia.icpSignatures;
@@ -82,5 +91,24 @@ describe("DocWallet escondido Modo (contrato real #41, flag off por padrao)", ()
     expect(verifyDocWalletWebhook(body + " ", `t=${t},v1=${sig}`, secret, t)).toBe(false);
     expect(verifyDocWalletWebhook(body, `t=${t},v1=${sig}`, secret, t + 3600)).toBe(false);
     expect(parseDocWalletWebhookEvent(body)?.eventId).toBe("signature.completed:s1");
+  });
+  it("mapeamento planos Modo: start/presenca/agency_professional; trial sem franquia", () => {
+    expect(docWalletPlanForModoPlan("start")).toBe("essencial");
+    expect(docWalletPlanForModoPlan("presenca")).toBe("presenca");
+    expect(docWalletPlanForModoPlan("agency_professional")).toBe("agencia");
+    expect(docWalletPlanForModoPlan("pro")).toBe("agencia");
+    expect(docWalletPlanForModoPlan("trial")).toBeNull();
+  });
+  it("ICP sem PDF recusado sem rede; dedupe replay nao reprocessa", async () => {
+    const fetchFn = vi.fn();
+    await expect(createDocWalletSignature(
+      { ...sigInput, signatureMode: "icp" }, { env, fetchFn: fetchFn as any }))
+      .rejects.toMatchObject({ code: "invalid_input" });
+    expect(fetchFn).not.toHaveBeenCalled();
+    const seen = new Set<string>(); let processed = 0;
+    const store = { claim: async (id: string) => !seen.has(id) && (seen.add(id), true) };
+    await processDocWalletWebhookOnce("e1", store, async () => { processed++; });
+    const replay = await processDocWalletWebhookOnce("e1", store, async () => { processed++; });
+    expect(replay.duplicate).toBe(true); expect(processed).toBe(1);
   });
 });

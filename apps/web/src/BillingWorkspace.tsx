@@ -15,6 +15,7 @@ import {
   getSessionToken,
   logoutAccount,
 } from "./api";
+import DocumentosAssinaturas from "./DocumentosAssinaturas";
 
 const planNames: Record<PublicPlanSlug, string> = {
   start: "MODO Essencial",
@@ -673,6 +674,9 @@ export default function BillingWorkspace() {
             )}
           </>
         )}
+        {/* DocWallet escondido (rodada 3): montado no workspace autenticado;
+            flag VITE_DOCWALLET_HIDDEN_ENABLED off = componente invisivel. */}
+        <DocumentosAssinaturas />
       </main>
     </div>
   );

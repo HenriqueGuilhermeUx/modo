@@ -4,6 +4,7 @@ import { DemoDiagnosticProvider } from "./providers/demo-diagnostic-provider.js"
 import { N8nDiagnosticProvider } from "./providers/n8n-diagnostic-provider.js";
 import { OpenAiDiagnosticProvider } from "./providers/openai-diagnostic-provider.js";
 import { registerAgencyApprovalRoutes } from "./routes/agency-approval-routes.js";
+import { registerDocWalletHiddenRoutes } from "./routes/docwallet-hidden-routes.js";
 import { registerAvatarVideoRoutes } from "./routes/avatar-video-routes.js";
 import { registerMetricoolRoutes } from "./routes/metricool-routes.js";
 import { registerNativeLinkedInV2Routes } from "./routes/native-linkedin-v2-routes.js";
@@ -231,6 +232,14 @@ await app.register(async (scope) => {
     userId: process.env.METRICOOL_USER_ID,
     baseUrl: process.env.METRICOOL_BASE_URL || "https://app.metricool.com",
   });
+});
+
+// DocWallet escondido (contratos): registrado, mas flag
+// DOCWALLET_HIDDEN_ENABLED desligada = 503 sem auth/banco/rede.
+await registerDocWalletHiddenRoutes(app, {
+  databaseUrl: config.DATABASE_URL,
+  databaseSsl: config.DATABASE_SSL,
+  sessionDays: config.AUTH_SESSION_DAYS,
 });
 
 await registerNexOfficeRoutes(app, {

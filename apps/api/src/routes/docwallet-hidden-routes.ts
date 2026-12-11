@@ -1,30 +1,103 @@
 /**
- * Rotas DocWallet escondido do Modo (frente D). NAO registradas no server.ts
- * nesta PR (evitar conflito com PRs abertas e manter tudo desligado): apos o
- * review, registrar com 2 linhas em server.ts —
- *   import { registerDocWalletHiddenRoutes } from "./routes/docwallet-hidden-routes.js";
- *   await registerDocWalletHiddenRoutes(app);
- * Mesmo registradas, sem DOCWALLET_HIDDEN_ENABLED=true respondem 503.
- * TODO antes de ligar: auth de sessao do Modo + resolver workspace/plano do
- * usuario autenticado (nunca confiar em workspaceRef vindo do corpo).
+ * Rotas DocWallet escondido do Modo (frente D; rodada 2: registradas no
+ * server.ts, auth de sessao real, contrato real docwallet-backend #41).
+ *
+ * Seguranca/risco: flag DOCWALLET_HIDDEN_ENABLED != "true" => 503 imediato,
+ * sem auth, sem banco, sem rede (servicos de auth/billing so sao criados e
+ * inicializados no primeiro request com a flag ligada). Workspace
+ * (organizacao) e plano vem SEMPRE da sessao autenticada
+ * (AuthService.authenticate + BillingService.getUsage), nunca do corpo:
+ * campos workspaceRef/userRef/planCode do corpo sao ignorados.
+ * O externalRef do cliente e prefixado com o id da organizacao para a
+ * Idempotency-Key ser unica por workspace (backend deduplica por conta).
+ *
+ * Webhook: corpo bruto via request.rawBody (parser JSON do app.ts ja
+ * guarda), HMAC X-DocWallet-Signature, evento real signature.completed.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { AuthError, AuthService } from "../services/auth-service.js";
+import { BillingService } from "../services/billing-service.js";
 import {
-  createDocWalletDocument, docWalletHiddenEnabled, DocWalletHiddenError,
-  verifyDocWalletWebhook, type CreateDocumentInput,
+  createDocWalletSignature, docWalletHiddenEnabled, docWalletPlanForModoPlan,
+  DocWalletHiddenError, parseDocWalletWebhookEvent, verifyDocWalletWebhook,
+  DOCWALLET_PLAN_LIMITS, type CreateSignatureInput,
 } from "../services/docwallet-hidden.js";
 
-export async function registerDocWalletHiddenRoutes(app: FastifyInstance) {
+interface Options {
+  databaseUrl?: string;
+  databaseSsl?: boolean;
+  sessionDays?: number;
+}
+
+function bearerToken(request: FastifyRequest): string {
+  const value = request.headers.authorization;
+  if (!value?.startsWith("Bearer "))
+    throw new AuthError("UNAUTHORIZED", 401, "Faca login para continuar.");
+  return value.slice(7).trim();
+}
+
+export async function registerDocWalletHiddenRoutes(app: FastifyInstance, options: Options = {}) {
+  // Lazy: nada de pool/tabela enquanto a flag estiver desligada.
+  let services: { auth: AuthService; billing: BillingService } | null = null;
+  async function getServices() {
+    if (!services) {
+      const auth = new AuthService({
+        databaseUrl: options.databaseUrl, databaseSsl: options.databaseSsl,
+        sessionDays: options.sessionDays,
+      });
+      const billing = new BillingService({
+        databaseUrl: options.databaseUrl, databaseSsl: options.databaseSsl,
+      });
+      await Promise.all([auth.initialize(), billing.initialize()]);
+      services = { auth, billing };
+      app.addHook("onClose", async () => {
+        await Promise.all([auth.close(), billing.close()]);
+      });
+    }
+    return services;
+  }
+
   app.post("/api/v1/documents/signatures", async (req, reply) => {
     if (!docWalletHiddenEnabled())
       return reply.code(503).send({ ok: false, error: "disabled" });
     try {
-      const out = await createDocWalletDocument(req.body as CreateDocumentInput);
-      return reply.code(201).send({ ok: true, ...out });
+      const { auth, billing } = await getServices();
+      const context = await auth.authenticate(bearerToken(req));
+      const usage = await billing.getUsage(context.organization.id);
+      if (!["active", "retrying"].includes(usage.status))
+        return reply.code(403).send({ ok: false, error: "subscription_inactive" });
+      const planCode = docWalletPlanForModoPlan(usage.plan);
+      if (!planCode)
+        return reply.code(403).send({ ok: false, error: "plan_not_eligible" });
+
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      // workspace/plano/usuario: da sessao. Corpo so traz o documento.
+      const clientRef = String(body.externalRef ?? "").trim();
+      if (!clientRef)
+        return reply.code(400).send({ ok: false, error: "externalRef obrigatorio" });
+      const input: CreateSignatureInput = {
+        externalRef: `${context.organization.id}:${clientRef}`,
+        title: String(body.title ?? "Contrato"),
+        contentText: typeof body.contentText === "string" ? body.contentText : undefined,
+        pdfBase64: typeof body.pdfBase64 === "string" ? body.pdfBase64 : undefined,
+        filename: typeof body.filename === "string" ? body.filename : undefined,
+        parties: Array.isArray(body.parties) ? (body.parties as CreateSignatureInput["parties"]) : [],
+        signatureMode: body.signatureMode === "icp" ? "icp" : "electronic",
+      };
+      const out = await createDocWalletSignature(input);
+      return reply.code(201).send({
+        ok: true, ...out, planCode, limits: DOCWALLET_PLAN_LIMITS[planCode],
+      });
     } catch (e) {
+      if (e instanceof AuthError)
+        return reply.code(e.statusCode).send({ ok: false, error: e.code, message: e.message });
       if (e instanceof DocWalletHiddenError)
-        return reply.code(e.code === "quota_exceeded" ? 402 : 502)
-          .send({ ok: false, error: e.code, message: e.message });
+        return reply.code(
+          e.code === "quota_exceeded" ? 402
+          : e.code === "invalid_input" ? 400
+          : e.code === "disabled" || e.code === "not_configured" ? 503 : 502,
+        ).send({ ok: false, error: e.code, message: e.message, limit: e.limit });
+      req.log.error(e);
       return reply.code(502).send({ ok: false, error: "upstream" });
     }
   });
@@ -32,12 +105,16 @@ export async function registerDocWalletHiddenRoutes(app: FastifyInstance) {
   app.post("/api/v1/documents/webhook", async (req, reply) => {
     if (!docWalletHiddenEnabled())
       return reply.code(503).send({ ok: false, error: "disabled" });
-    const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});
+    const raw = (req as unknown as { rawBody?: string }).rawBody
+      ?? (typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {}));
     const ok = verifyDocWalletWebhook(
       raw, req.headers["x-docwallet-signature"] as string | undefined,
       process.env.DOCWALLET_WEBHOOK_SECRET);
     if (!ok) return reply.code(401).send({ ok: false, error: "invalid_signature" });
-    // TODO: persistir evento com idempotencia (external_ref + event).
-    return reply.send({ ok: true });
+    const event = parseDocWalletWebhookEvent(raw);
+    if (!event) return reply.code(400).send({ ok: false, error: "invalid_event" });
+    // TODO: persistir com idempotencia por event.eventId e atualizar o
+    // contrato local pelo event.signature.id (sem external_ref no payload).
+    return reply.send({ ok: true, accepted: event.type, eventId: event.eventId });
   });
 }

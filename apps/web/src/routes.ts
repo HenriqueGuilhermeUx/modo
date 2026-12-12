@@ -10,6 +10,7 @@
 
 export type RouteKey =
   | "demandPublic"
+  | "terms"
   | "privacy"
   | "dataDeletion"
   | "forgotPassword"
@@ -77,6 +78,7 @@ const prefix =
 export const ROUTES: ReadonlyArray<readonly [Matcher, RouteKey]> = [
   // Páginas públicas
   [prefix("/go/"), "demandPublic"],
+  [exact("/termos-de-uso", "/termos", "/terms"), "terms"],
   [exact("/politica-de-privacidade", "/privacy", "/privacy-policy"), "privacy"],
   [exact("/exclusao-de-dados", "/data-deletion"), "dataDeletion"],
   [exact("/esqueci-minha-senha", "/forgot-password"), "forgotPassword"],

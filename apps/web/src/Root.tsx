@@ -28,6 +28,9 @@ const PrivacyPolicyPage = lazy(() =>
 const DataDeletionPage = lazy(() =>
   import("./LegalPages").then((m) => ({ default: m.DataDeletionPage })),
 );
+const TermsOfUsePage = lazy(() =>
+  import("./LegalPages").then((m) => ({ default: m.TermsOfUsePage })),
+);
 const LinkedInWorkspace = lazy(() => import("./LinkedInWorkspace"));
 const OnboardingWorkspace = lazy(() => import("./OnboardingWorkspace"));
 const PartnerAdminWorkspace = lazy(() => import("./PartnerAdminWorkspace"));
@@ -92,6 +95,7 @@ function PortalShortcuts() {
 
 const PAGES: Record<Exclude<RouteKey, "redirectHome">, () => ReactNode> = {
   demandPublic: () => <DemandPublicLanding />,
+  terms: () => <TermsOfUsePage />,
   privacy: () => <PrivacyPolicyPage />,
   dataDeletion: () => <DataDeletionPage />,
   forgotPassword: () => <ForgotPasswordPage />,

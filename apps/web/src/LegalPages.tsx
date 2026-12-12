@@ -410,8 +410,8 @@ export function TermsOfUsePage() {
         <h2>4. Planos e pagamento</h2>
         <p>
           Os planos mensais são: MODO Essencial, R$ 97/mês; MODO Presença, R$ 197/mês; e MODO
-          Agência, R$ 397/mês, com os limites de marcas e créditos descritos na página de planos.
-          O pagamento é feito por Pix. Planos sob consulta, como a Agência sob medida, têm
+          Agência, R$ 397/mês, com 5 marcas incluídas e os demais limites de créditos descritos
+          na página de planos. O pagamento é feito por Pix. Planos sob consulta, como a Agência sob medida, têm
           condições definidas em proposta com o time MODO.
         </p>
       </section>

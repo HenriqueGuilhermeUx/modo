@@ -193,7 +193,7 @@ export default function PublisherWorkspace() {
       <main className="portal-loading">
         <img src="/logo.svg" alt="MODO" />
         <div className="portal-spinner" />
-        <p>Preparando a Central de Publicação...</p>
+        <p>Preparando suas publicações...</p>
       </main>
     );
   if (!dashboard)
@@ -216,7 +216,7 @@ export default function PublisherWorkspace() {
           <a href="/app">Painel</a>
           <a href="/app/content">Criar</a>
           <a className="active" href="/app/publisher">
-            Publisher
+            Publicar
           </a>
           <a href="/app/settings/integrations">Integrações</a>
         </nav>
@@ -230,11 +230,13 @@ export default function PublisherWorkspace() {
       <main className="publisher-main">
         <section className="publisher-hero">
           <div>
-            <div className="section-kicker">MODO PUBLISHER · DISTRIBUIÇÃO + LEARNING</div>
-            <h1>Crie com contexto. Publique na sua conta. Aprenda com o resultado.</h1>
+            <div className="section-kicker">PUBLICAÇÃO MANUAL · DISTRIBUIÇÃO + LEARNING</div>
+            <h1>Crie com contexto. Baixe, copie e publique. Aprenda com o resultado.</h1>
             <p>
-              Conecte os canais de cada marca, publique imediatamente ou agende e acompanhe tudo na
-              mesma operação da MODO.
+              Hoje a publicação é manual: você aprova o conteúdo, baixa as artes, copia a legenda
+              e publica na sua conta, quando quiser. A publicação automática no Instagram e no
+              Facebook está em revisão na Meta e ainda não é prometida. Conectar os canais é
+              opcional, para acompanhar métricas e preparar a liberação futura.
             </p>
           </div>
           <label>
@@ -247,6 +249,41 @@ export default function PublisherWorkspace() {
               ))}
             </select>
           </label>
+        </section>
+
+        <section className="publisher-panel">
+          <div className="publisher-panel-heading">
+            <div>
+              <small>COMO PUBLICAR HOJE</small>
+              <h2>Manual, em 3 passos</h2>
+            </div>
+            <a className="button button-primary" href="/app/content">
+              Ir para o conteúdo
+            </a>
+          </div>
+          <div className="publisher-calendar">
+            <article>
+              <div>
+                <strong>1. Aprove e baixe as artes</strong>
+                <span>Na tela de conteúdo, aprove a peça e baixe as imagens ou o vídeo.</span>
+              </div>
+            </article>
+            <article>
+              <div>
+                <strong>2. Copie a legenda</strong>
+                <span>Copie a legenda pronta, com hashtags, do mesmo conteúdo aprovado.</span>
+              </div>
+            </article>
+            <article>
+              <div>
+                <strong>3. Publique manualmente</strong>
+                <span>
+                  Cole no Instagram, Facebook ou LinkedIn e publique na sua conta. A decisão
+                  final é sempre sua.
+                </span>
+              </div>
+            </article>
+          </div>
         </section>
 
         {message && <div className="workspace-success">{message}</div>}
@@ -287,7 +324,7 @@ export default function PublisherWorkspace() {
         <section className="publisher-panel" id="redes">
           <div className="publisher-panel-heading">
             <div>
-              <small>CANAIS POR MARCA</small>
+              <small>CANAIS POR MARCA · OPCIONAL</small>
               <h2>{selectedBrand?.name || "Marca"}</h2>
             </div>
             <span>{connections.length} conexão(ões)</span>
@@ -427,7 +464,8 @@ export default function PublisherWorkspace() {
           <div className="publisher-calendar">
             {calendar.length === 0 && (
               <div className="publisher-empty">
-                Nenhuma publicação no período. Aprove conteúdo e escolha <strong>Agendar</strong>.
+                Nenhuma publicação no período. Aprove conteúdo, baixe as artes, copie a legenda
+                e publique manualmente na sua conta.
               </div>
             )}
             {calendar.map((item) => (
@@ -458,7 +496,10 @@ export default function PublisherWorkspace() {
           </div>
           <div className="publisher-publications">
             {publications.length === 0 && (
-              <div className="publisher-empty">As publicações da marca aparecerão aqui.</div>
+              <div className="publisher-empty">
+                As publicações da marca aparecerão aqui. Enquanto a publicação automática não é
+                liberada, baixe as artes, copie a legenda e publique manualmente.
+              </div>
             )}
             {publications.map((publication) => {
               const destination = connections.find((item) => item.id === publication.connectionId);

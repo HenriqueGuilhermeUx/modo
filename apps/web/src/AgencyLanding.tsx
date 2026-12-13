@@ -60,8 +60,8 @@ const capabilities = [
   ],
   [
     "06",
-    "Publique e agende",
-    "Conecte as contas dos clientes, escolha a conta correta e publique agora ou agende pela Central de Publicação.",
+    "Baixe e publique",
+    "A MODO entrega a semana pronta por cliente; você aprova, baixa as peças, copia as legendas e publica. A publicação automática está em revisão na Meta e ainda não é prometida.",
   ],
   [
     "07",
@@ -81,14 +81,14 @@ const workflow = [
     "Cadastre o cliente",
     "Crie a marca, registre contexto, posicionamento, oferta e objetivos.",
   ],
-  ["2", "Conecte os canais", "Instagram, Facebook e LinkedIn ficam vinculados ao cliente certo."],
+  ["2", "Defina os canais", "Instagram, Facebook e LinkedIn de cada cliente ficam mapeados na operação, para você publicar no canal certo."],
   [
     "3",
     "Crie com liberdade",
     "Use ideias próprias ou peça direção à MODO. Edite tudo antes de entregar.",
   ],
   ["4", "Aprove", "Centralize revisão e aprovação do que realmente vai ao ar."],
-  ["5", "Publique", "Envie agora ou agende para a conta escolhida."],
+  ["5", "Publique manualmente", "Baixe as peças aprovadas, copie as legendas e poste na conta do cliente. A publicação automática ainda está em revisão na Meta."],
   ["6", "Aprenda", "Use resultado, feedback e histórico para melhorar o próximo movimento."],
 ];
 
@@ -139,8 +139,8 @@ export default function AgencyLanding() {
               Um cérebro de marketing <strong>para cada cliente que você atende.</strong>
             </h1>
             <p>
-              Centralize estratégia, memória, criação, aprovação, publicação e aprendizado em um
-              único fluxo. Sua equipe mantém a criatividade. A MODO organiza, acelera e dá contexto
+              Centralize estratégia, memória, criação e aprovação em um único fluxo — e baixe
+              tudo pronto para publicar. Sua equipe mantém a criatividade. A MODO organiza, acelera e dá contexto
               para a operação inteira.
             </p>
             <div className="agency-hero-actions">
@@ -154,7 +154,7 @@ export default function AgencyLanding() {
             <div className="agency-proof-row">
               <span>Multi-cliente</span>
               <span>Multi-marca</span>
-              <span>Publicação nativa</span>
+              <span>Pronto para baixar e publicar</span>
               <span>Memória por conta</span>
             </div>
           </div>
@@ -176,7 +176,7 @@ export default function AgencyLanding() {
                 <strong>Construtora Alfa</strong>
                 <small>Instagram · LinkedIn</small>
               </div>
-              <span>2 agendados</span>
+              <span>2 prontos para postar</span>
             </div>
             <div className="agency-client-card">
               <div>
@@ -201,7 +201,7 @@ export default function AgencyLanding() {
             </div>
             <p>
               Ferramentas isoladas ajudam em uma etapa. A MODO conecta o raciocínio inteiro: entende
-              cada cliente, recebe suas ideias, cria, revisa, distribui e usa o resultado para
+              cada cliente, recebe suas ideias, cria, revisa, entrega pronto para publicar e usa o resultado para
               melhorar o que vem depois.
             </p>
           </div>
@@ -239,7 +239,7 @@ export default function AgencyLanding() {
             <div>
               <div className="agency-section-kicker light">COM MODO AGENCY</div>
               <h2>
-                Cliente, estratégia, criação, aprovação, publicação e aprendizado no mesmo contexto.
+                Cliente, estratégia, criação, aprovação, entrega para publicação manual e aprendizado no mesmo contexto.
               </h2>
             </div>
           </div>
@@ -355,7 +355,7 @@ export default function AgencyLanding() {
                 >
                   {plan.featured && <div className="agency-plan-badge">RECOMENDADO</div>}
                   <div className="agency-plan-head">
-                    <h3>MODO {plan.name}</h3>
+                    <h3>{plan.name}</h3>
                     <p>{plan.audience}</p>
                   </div>
                   <strong className="agency-plan-clients">{plan.clients}</strong>
@@ -375,25 +375,31 @@ export default function AgencyLanding() {
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
-                  <button
-                    className={
-                      plan.featured
-                        ? "agency-button agency-button-full"
-                        : "agency-button agency-button-outline agency-button-full"
-                    }
-                    type="button"
-                    onClick={() => startAgency(plan.slug)}
-                  >
-                    {plan.price === "Sob consulta"
-                      ? "Falar sobre Agency Pro"
-                      : `Começar no ${plan.name}`}{" "}
-                    <span>↗</span>
-                  </button>
+                  {plan.price === "Sob consulta" ? (
+                    <a
+                      className="agency-button agency-button-outline agency-button-full"
+                      href="mailto:henriquecampos66@gmail.com?subject=Quero%20conhecer%20o%20MODO%20Agency%20Pro&body=Ol%C3%A1%2C%20quero%20conversar%20sobre%20uma%20opera%C3%A7%C3%A3o%20MODO%20Agency%20Pro%20com%20implanta%C3%A7%C3%A3o%20assistida."
+                    >
+                      Falar sobre Agency Pro <span>↗</span>
+                    </a>
+                  ) : (
+                    <button
+                      className={
+                        plan.featured
+                          ? "agency-button agency-button-full"
+                          : "agency-button agency-button-outline agency-button-full"
+                      }
+                      type="button"
+                      onClick={() => startAgency(plan.slug)}
+                    >
+                      {`Começar no ${plan.name}`} <span>↗</span>
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
             <p className="agency-pricing-note">
-              Valores iniciais de lançamento. Agency Pro tem contratação assistida e escopo definido
+              Valores iniciais de lançamento. Agency Pro (Agência sob medida) é sob consulta, com contratação assistida e escopo definido
               comercialmente; recursos adicionais só são prometidos quando estiverem disponíveis e
               contratados.
             </p>
@@ -412,16 +418,16 @@ export default function AgencyLanding() {
           <div className="agency-roi-card">
             <small>EXEMPLO OPERACIONAL</small>
             <div>
-              <span>20 clientes × R$ 1.500</span>
-              <strong>R$ 30.000/mês</strong>
+              <span>5 clientes × R$ 1.500</span>
+              <strong>R$ 7.500/mês</strong>
             </div>
             <div>
-              <span>MODO Agency</span>
-              <strong>R$ 999/mês</strong>
+              <span>MODO Agência</span>
+              <strong>R$ 397/mês</strong>
             </div>
             <div className="agency-roi-highlight">
               <span>Custo de software por cliente</span>
-              <strong>R$ 49,95</strong>
+              <strong>R$ 79,40</strong>
             </div>
           </div>
         </section>
@@ -458,6 +464,9 @@ export default function AgencyLanding() {
           <a href="#recursos">Recursos</a>
           <a href="#planos">Planos</a>
           <a href="/">MODO para empresas</a>
+          <a href="/termos-de-uso">Termos de Uso</a>
+          <a href="/politica-de-privacidade">Política de Privacidade</a>
+          <a href="mailto:corporate@alternativeventures.com.br">Contato</a>
         </div>
         <small>© {new Date().getFullYear()} MODO · Alternative Ventures</small>
       </footer>

@@ -139,9 +139,10 @@ export default function Portal() {
             produção em um único lugar.
           </p>
           <div className="portal-benefits">
-            <span>3 créditos gratuitos para começar</span>
+            <span>7 dias grátis, sem cartão</span>
+            <span>3 créditos gratuitos no teste</span>
             <span>1 marca no trial</span>
-            <span>Sem publicação automática</span>
+            <span>Sem publicação automática: você baixa e publica</span>
           </div>
         </section>
 
@@ -160,7 +161,14 @@ export default function Portal() {
 
           {selectedPlan && mode === "register" && (
             <div className="portal-plan-intent">
-              Plano selecionado: <strong>{selectedPlan}</strong>. Você poderá ativá-lo após criar a
+              Plano selecionado:{" "}
+              <strong>
+                {{
+                  start: "MODO Essencial",
+                  presenca: "MODO Presença",
+                  agency_professional: "MODO Agência",
+                }[selectedPlan] || selectedPlan}
+              </strong>. Você poderá ativá-lo após criar a
               conta.
             </div>
           )}
@@ -268,7 +276,7 @@ export default function Portal() {
             <h2>Seu Reel pode nascer com o primeiro corte pronto.</h2>
             <p>
               Da estratégia ao MP4: roteiro, cenas, B-roll ou mídia própria, legendas, ritmo,
-              Quality Gate, aprovação e Publisher.
+              Quality Gate e aprovação. Você baixa e publica.
             </p>
           </div>
           <div className="portal-video-entry-actions">

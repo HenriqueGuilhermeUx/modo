@@ -33,10 +33,16 @@ const planDescriptions: Record<PublicPlanSlug, string> = {
   pro: "Para quem já vende e quer avançar.",
   business: "Para equipes e operações mais complexas.",
   agency_professional:
-    "5 marcas, tudo do Presença por marca (até 20 carrosséis/mês), 1 vídeo de avatar por marca por mês, aprovação por link.",
+    "5 marcas incluídas, tudo do Presença por marca (até 20 carrosséis/mês), 1 vídeo de avatar por marca por mês, aprovação por link.",
   agency_studio: "Para microagências e times enxutos.",
   agency: "Para operações com carteira ativa e escala.",
 };
+
+// Cartão (Stripe) desligado: conta Stripe suspensa/estacionada e API com
+// stripePayments: not_configured. Enquanto isso, checkout só por Pix
+// Automático via Woovi. Reativar só quando o Stripe estiver configurado de
+// verdade (health mostrando stripePayments configurado) e testado.
+const CARD_PAYMENT_ENABLED = false;
 
 // Fase 1: vitrine com três planos. Crescer, Business, Studio e Agency saíram da venda.
 const directPlans: PublicPlanSlug[] = ["start", "presenca"];
@@ -84,6 +90,7 @@ export default function BillingWorkspace() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [plan, setPlan] = useState<PublicPlanSlug>(initialPlan);
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
+  const effectivePaymentMethod = CARD_PAYMENT_ENABLED ? paymentMethod : "pix";
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [canceling, setCanceling] = useState(false);
@@ -154,7 +161,7 @@ export default function BillingWorkspace() {
     setError("");
     setCopied(false);
     try {
-      if (paymentMethod === "card") {
+      if (effectivePaymentMethod === "card") {
         // Cartão (Stripe): o Stripe coleta os dados de pagamento e de
         // cobrança — não pedimos CPF/endereço aqui. 7 dias grátis, sem
         // cobrança no cartão até o fim do trial.
@@ -417,18 +424,27 @@ export default function BillingWorkspace() {
                     <small>Pix Automático</small>
                     <p>Autorização no aplicativo do seu banco, via Woovi.</p>
                   </button>
-                  <button
-                    type="button"
-                    className={`billing-plan-card ${paymentMethod === "card" ? "selected" : ""}`}
-                    onClick={() => setPaymentMethod("card")}
-                    aria-pressed={paymentMethod === "card"}
-                  >
-                    <small>Cartão de crédito</small>
-                    <p>7 dias grátis — o cartão só é cobrado após o trial, via Stripe.</p>
-                  </button>
+                  {CARD_PAYMENT_ENABLED && (
+                    <button
+                      type="button"
+                      className={`billing-plan-card ${paymentMethod === "card" ? "selected" : ""}`}
+                      onClick={() => setPaymentMethod("card")}
+                      aria-pressed={paymentMethod === "card"}
+                    >
+                      <small>Cartão de crédito</small>
+                      <p>7 dias grátis — o cartão só é cobrado após o trial, via Stripe.</p>
+                    </button>
+                  )}
                 </div>
 
-                {paymentMethod === "card" ? (
+                {!CARD_PAYMENT_ENABLED && (
+                  <p>
+                    Por enquanto, o pagamento é só por <strong>Pix Automático via Woovi</strong>.
+                    Cartão de crédito ainda não está disponível.
+                  </p>
+                )}
+
+                {effectivePaymentMethod === "card" ? (
                   <div className="billing-fields">
                     <p>
                       Você terá <strong>7 dias grátis</strong> com todos os créditos do plano{" "}
@@ -552,15 +568,15 @@ export default function BillingWorkspace() {
 
                 <button className="button button-primary button-full" disabled={submitting}>
                   {submitting
-                    ? paymentMethod === "card"
+                    ? effectivePaymentMethod === "card"
                       ? "Abrindo checkout seguro..."
                       : "Criando Pix Automático..."
-                    : paymentMethod === "card"
+                    : effectivePaymentMethod === "card"
                       ? `Começar 7 dias grátis — depois ${price}/mês`
                       : `Ativar por ${price}/mês`}
                 </button>
                 <p className="billing-consent">
-                  {paymentMethod === "card"
+                  {effectivePaymentMethod === "card"
                     ? "Ao continuar, você será direcionado ao checkout seguro do Stripe para cadastrar o cartão. Nenhuma cobrança é feita durante os 7 dias grátis."
                     : "Ao continuar, você será direcionado à Woovi para pagar a primeira mensalidade e autorizar a recorrência no aplicativo do seu banco."}
                 </p>
@@ -588,7 +604,11 @@ export default function BillingWorkspace() {
                 <ul>
                   <li>Cancelamento direto pelo painel</li>
                   <li>Ativação automática após pagamento</li>
-                  <li>Pagamento processado pela Woovi ou Stripe</li>
+                  <li>
+                    {CARD_PAYMENT_ENABLED
+                      ? "Pagamento processado pela Woovi ou Stripe"
+                      : "Pagamento processado pela Woovi (Pix Automático)"}
+                  </li>
                 </ul>
               </aside>
             </section>

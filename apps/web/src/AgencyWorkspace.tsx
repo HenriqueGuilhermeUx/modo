@@ -243,7 +243,7 @@ export default function AgencyWorkspace() {
           <div className="agency-auth-kicker">OPERAÇÃO MULTI-CLIENTE</div>
           <h1>Um cérebro de marketing para cada cliente da sua agência.</h1>
           <p>
-            Entre para organizar contexto, criação, aprovação, publicação e aprendizado sem misturar
+            Entre para organizar contexto, criação, aprovação e entrega para publicação manual sem misturar
             contas ou perder a sua criatividade.
           </p>
           <div className="agency-auth-plan">
@@ -251,14 +251,14 @@ export default function AgencyWorkspace() {
             <strong>{agencyPlanNames[chosenPlan] || "MODO Studio"}</strong>
             <span>
               {chosenPlan === "agency-pro"
-                ? "Plano personalizado com implantação assistida e condições definidas com o time MODO."
+                ? "Plano sob consulta, com implantação assistida e condições definidas com o time MODO."
                 : "Você começa com um cliente no teste e ativa a carteira completa quando quiser."}
             </span>
           </div>
           <div className="agency-auth-benefits">
             <span>✓ Contexto separado por cliente</span>
             <span>✓ Instagram, Facebook e LinkedIn</span>
-            <span>✓ Publisher e calendário por marca</span>
+            <span>✓ Calendário e peças prontas para baixar e publicar</span>
             <span>✓ Toda criação continua editável pela agência</span>
           </div>
         </section>
@@ -326,13 +326,12 @@ export default function AgencyWorkspace() {
             </button>
           </form>
           {chosenPlan === "agency-pro" && (
-            <button
+            <a
               className="agency-ws-secondary agency-auth-contact"
-              type="button"
-              onClick={contactAgencyPro}
+              href="mailto:henriquecampos66@gmail.com?subject=Quero%20conhecer%20o%20MODO%20Agency%20Pro&body=Ol%C3%A1%2C%20quero%20conversar%20sobre%20uma%20opera%C3%A7%C3%A3o%20MODO%20Agency%20Pro%20para%20mais%20de%2040%20clientes%20com%20implanta%C3%A7%C3%A3o%20assistida."
             >
               Falar sobre Agency Pro
-            </button>
+            </a>
           )}
           <a href="/agency" className="agency-auth-back">
             ← Voltar para MODO Agency

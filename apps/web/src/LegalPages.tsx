@@ -20,6 +20,7 @@ function LegalShell({
           <img src="/logo.svg" alt="MODO" />
         </a>
         <nav>
+          <a href="/termos-de-uso">Termos de Uso</a>
           <a href="/politica-de-privacidade">Privacidade</a>
           <a href="/exclusao-de-dados">Exclusão de dados</a>
           <a href="/app">Entrar</a>
@@ -365,6 +366,81 @@ export function DataDeletionPage() {
         >
           Solicitar exclusão por e-mail
         </a>
+      </section>
+    </LegalShell>
+  );
+}
+
+export function TermsOfUsePage() {
+  return (
+    <LegalShell
+      eyebrow="TERMOS DE USO"
+      title="Termos de Uso da MODO"
+      summary="Estes termos resumem, em linguagem simples, o que a MODO entrega hoje, como funciona o teste gratuito e como os planos são contratados e cancelados."
+    >
+      <section>
+        <h2>1. O que é a MODO</h2>
+        <p>
+          A MODO é uma solução da <strong>Alternative Ventures</strong>, inscrita no CNPJ
+          61.920.356/0001-38, que ajuda empresas, profissionais e freelancers a planejar e criar
+          a semana de marketing: estratégia, posts, carrosséis, roteiros, legendas e peças
+          prontas para revisão.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Publicação é manual</h2>
+        <p>
+          A MODO não publica automaticamente nas suas redes sociais. Você revisa, aprova, baixa as
+          peças, copia as legendas e publica onde quiser. A publicação direta no Instagram e no
+          Facebook está em revisão na Meta e só será oferecida quando estiver liberada — ela não
+          faz parte da promessa atual dos planos.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. Teste gratuito</h2>
+        <p>
+          O teste dura 7 dias, inclui 3 créditos gratuitos e 1 marca, e não exige cartão. Se você
+          decidir não continuar, basta não ativar um plano pago: o teste termina sem cobrança.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Planos e pagamento</h2>
+        <p>
+          Os planos mensais são: MODO Essencial, R$ 97/mês; MODO Presença, R$ 197/mês; e MODO
+          Agência, R$ 397/mês, com 5 marcas incluídas e os demais limites de créditos descritos
+          na página de planos. O pagamento é feito por Pix. Planos sob consulta, como a Agência sob medida, têm
+          condições definidas em proposta com o time MODO.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. Cancelamento</h2>
+        <p>
+          A assinatura é mensal e pode ser cancelada dentro da conta. Se você não ativar a
+          cobrança, o plano não renova automaticamente.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Conteúdo gerado e revisão</h2>
+        <p>
+          Parte do conteúdo é gerada com ajuda de inteligência artificial a partir das informações
+          da sua marca. Revise cada peça antes de publicar: a decisão final sobre o que vai ao ar
+          é sempre sua.
+        </p>
+      </section>
+
+      <section>
+        <h2>7. Privacidade e contato</h2>
+        <p>
+          O tratamento de dados pessoais é descrito na{" "}
+          <a href="/politica-de-privacidade">Política de Privacidade</a>. Para dúvidas sobre estes
+          termos ou sobre a sua conta, escreva para{" "}
+          <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>.
+        </p>
       </section>
     </LegalShell>
   );

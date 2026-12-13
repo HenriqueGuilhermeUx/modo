@@ -49,7 +49,7 @@ const pricingPlans: PricingPlan[] = [
       "Plano semanal",
       "12 peças por mês",
       "1 Reel por mês",
-      "Publicação em 2 redes",
+      "Conteúdo para 2 redes",
     ],
     cta: "Começar com o Essencial",
   },
@@ -65,7 +65,7 @@ const pricingPlans: PricingPlan[] = [
       "Plano semanal",
       "24 peças por mês",
       "4 Reels por mês",
-      "Publicação em 4 redes",
+      "Conteúdo para 4 redes",
       "Relatório mensal do que funcionou",
     ],
     cta: "Ativar MODO Presença",
@@ -539,8 +539,8 @@ export default function App() {
               decide se quer continuar.
             </p>
             <div className="fishing-trial-badges">
-              <span>7 dias</span>
-              <span>3 peças</span>
+              <span>7 dias grátis</span>
+              <span>3 créditos gratuitos</span>
               <span>1 marca</span>
               <span>Sem cartão</span>
               <span>Sem marca-d’água</span>
@@ -652,7 +652,7 @@ export default function App() {
             </details>
             <details>
               <summary>O teste exige cartão?</summary>
-              <p>Não. São sete dias e três peças para ver o resultado com a sua marca.</p>
+              <p>Não. São 7 dias de teste, com 3 créditos gratuitos e 1 marca, sem cartão, para ver o resultado com a sua marca.</p>
             </details>
             <details>
               <summary>Posso cancelar quando quiser?</summary>
@@ -666,7 +666,7 @@ export default function App() {
             <div>
               <div className="section-kicker light">COMECE PELA SUA MARCA</div>
               <h2>Sua próxima semana de posts pode estar pronta hoje.</h2>
-              <p>Analise sua marca grátis ou teste a MODO por 7 dias, sem cartão.</p>
+              <p>Analise sua marca grátis ou teste a MODO por 7 dias, com 3 créditos gratuitos e sem cartão.</p>
             </div>
             <a className="button button-green" href="/app">
               Testar grátis por 7 dias
@@ -683,6 +683,9 @@ export default function App() {
           <a href="#como-funciona">Como funciona</a>
           <a href="#planos">Planos</a>
           <a href="/agency">Para freelancers e criadores</a>
+          <a href="/termos-de-uso">Termos de Uso</a>
+          <a href="/politica-de-privacidade">Política de Privacidade</a>
+          <a href="mailto:corporate@alternativeventures.com.br">Contato</a>
         </div>
         <div className="footer-company">
           <strong>Uma solução da Alternative Ventures</strong>

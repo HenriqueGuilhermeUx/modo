@@ -434,7 +434,21 @@ export function TermsOfUsePage() {
       </section>
 
       <section>
-        <h2>7. Privacidade e contato</h2>
+        <h2>7. Leads sob consulta</h2>
+        <p>
+          O pedido de leads é um serviço operado pela equipe MODO, sob consulta: você descreve
+          segmento, cidade e cargo decisor, recebe a cotação e, com o Pix avulso confirmado,
+          a lista qualificada com abordagem pronta em até 1 dia útil. Assinantes com plano pago
+          ativo têm direito a 1 geração de teste gratuita de 20 leads por conta. A MODO não
+          garante venda nem resposta dos contatos, não aborda os leads por você e não faz
+          disparo em massa. Use os dados com responsabilidade, de forma personalizada e
+          respeitando quem pedir para não ser contatado; a fonte dos dados pode ser informada
+          sob consulta.
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Privacidade e contato</h2>
         <p>
           O tratamento de dados pessoais é descrito na{" "}
           <a href="/politica-de-privacidade">Política de Privacidade</a>. Para dúvidas sobre estes

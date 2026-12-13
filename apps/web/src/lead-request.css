@@ -1,0 +1,84 @@
+/* Leads sob consulta — pedido operado manualmente */
+.lead-request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 2rem;
+  align-items: start;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem;
+}
+.lead-request-app {
+  padding: 1.5rem 0;
+}
+.lead-request-copy h2 {
+  margin: 0.5rem 0 1rem;
+}
+.lead-request-copy ul {
+  padding-left: 1.1rem;
+  line-height: 1.7;
+}
+.lead-request-badge {
+  background: #eef7ee;
+  border: 1px solid #bfe3bf;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+.lead-request-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  background: #fff;
+  border: 1px solid #e3e6ee;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 12px 32px rgba(13, 27, 62, 0.08);
+}
+.lead-request-form label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.lead-request-form input,
+.lead-request-form select,
+.lead-request-form textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #ccd2e0;
+  border-radius: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.lead-request-wide {
+  grid-column: 1 / -1;
+}
+.lead-request-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+}
+.lead-request-check input {
+  width: auto;
+}
+.lead-request-error {
+  color: #b3261e;
+  margin: 0;
+}
+.lead-request-confirmation {
+  background: #eef7ee;
+  border: 1px solid #bfe3bf;
+  border-radius: 16px;
+  padding: 1.5rem;
+  line-height: 1.6;
+}
+@media (max-width: 860px) {
+  .lead-request {
+    grid-template-columns: 1fr;
+    padding: 2.5rem 1rem;
+  }
+  .lead-request-form {
+    grid-template-columns: 1fr;
+  }
+}

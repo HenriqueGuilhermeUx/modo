@@ -469,3 +469,38 @@ export type OpenAiAdsAccountStatus = {
 };
 export const getOpenAiAdsAccount = () =>
   request<OpenAiAdsAccountStatus>("/api/v1/media/openai-ads/account", undefined, true);
+
+export type LeadRequestEligibility = {
+  isPaidSubscriber: boolean;
+  freeTestAvailable: boolean;
+  freeTestUsed: boolean;
+  freeTestQuantity: number;
+};
+export type LeadRequestInput = {
+  segment: string;
+  city: string;
+  decisionRole: string;
+  quantity: number;
+  offer: string;
+  contactName: string;
+  contactEmail: string;
+  contactWhatsapp: string;
+  useFreeTest: boolean;
+};
+export type LeadRequestCreated = {
+  id: string;
+  kind: "free_test" | "quote";
+  quantity: number;
+  status: string;
+  notified: boolean;
+  deliveryEstimateBusinessDays: number;
+  message: string;
+};
+export const getLeadRequestEligibility = () =>
+  request<LeadRequestEligibility>("/api/v1/lead-requests/eligibility", undefined, true);
+export const createLeadRequest = (input: LeadRequestInput) =>
+  request<LeadRequestCreated>(
+    "/api/v1/lead-requests",
+    { method: "POST", body: JSON.stringify(input) },
+    true,
+  );

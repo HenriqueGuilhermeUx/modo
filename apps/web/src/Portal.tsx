@@ -1,6 +1,7 @@
 import { nicheLabels, type Dashboard, type Niche } from "@modo/contracts";
 import { type FormEvent, useEffect, useState } from "react";
 import ActivationChecklist from "./ActivationChecklist";
+import LeadRequestSection from "./LeadRequestSection";
 import {
   createBrand,
   getDashboard,
@@ -288,6 +289,8 @@ export default function Portal() {
             </a>
           </div>
         </section>
+
+        <LeadRequestSection variant="app" />
 
         <section className="portal-overview" id="overview">
           <article className="portal-stat portal-stat-primary">

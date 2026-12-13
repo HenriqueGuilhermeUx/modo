@@ -31,6 +31,7 @@ import { registerMuseConnectorRoutes } from "./routes/muse-connector-routes.js";
 import { registerMonthlyReportRoutes } from "./routes/monthly-report-routes.js";
 import { registerPartnerPayoutRoutes } from "./routes/partner-payout-routes.js";
 import { registerSupportRequestRoutes } from "./routes/support-request-routes.js";
+import { registerLeadRequestRoutes } from "./routes/lead-request-routes.js";
 import { registerOpenAiAdsRoutes } from "./routes/openai-ads-routes.js";
 import { registerPartnerMarketplaceRoutes } from "./routes/partner-marketplace-routes.js";
 import { registerPartnerRoutes } from "./routes/partner-routes.js";
@@ -61,6 +62,8 @@ import { PlatformAdminError, PlatformAdminService } from "./services/platform-ad
 import { PartnerService } from "./services/partner-service.js";
 import { StripePaymentError, StripePaymentService } from "./services/stripe-payment-service.js";
 import { SupportRequestError, SupportRequestService } from "./services/support-request-service.js";
+import { LeadRequestService } from "./services/lead-request-service.js";
+import { LeadRequestNotifier } from "./services/lead-request-notifier.js";
 
 export interface CreateAppOptions {
   provider: DiagnosticProvider;
@@ -358,8 +361,13 @@ export async function createApp(options: CreateAppOptions) {
       supportRequests,
     });
   await supportRequests.initialize();
+  const leadRequests = new LeadRequestService({
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
+  await leadRequests.initialize();
   app.addHook("onClose", async () => {
-    await Promise.all([supportRequests.close(), partnerPayouts.close()]);
+    await Promise.all([supportRequests.close(), partnerPayouts.close(), leadRequests.close()]);
   });
   await registerHumanOperationsRoutes(app, {
     admin,
@@ -368,6 +376,16 @@ export async function createApp(options: CreateAppOptions) {
     databaseSsl: options.databaseSsl,
   });
   await registerSupportRequestRoutes(app, { auth, supportRequests });
+  await registerLeadRequestRoutes(app, {
+    auth,
+    billing,
+    leadRequests,
+    notifier: new LeadRequestNotifier({
+      resendApiKey: options.resendApiKey,
+      emailFrom: options.emailFrom ?? options.humanSupportEmailFrom,
+      emailTo: options.emailTo ?? options.humanSupportEmailTo,
+    }),
+  });
   await registerPartnerPayoutRoutes(app, {
     auth,
     admin,

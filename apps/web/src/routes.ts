@@ -146,8 +146,8 @@ export function resolveRoute(ctx: RouteContext): RouteKey {
 }
 
 /**
- * Atalhos exibidos no Portal (área /app), na ordem do ciclo semanal:
- * memória da marca → plano da semana → criar → aprovar/publicar → aprender.
+ * Menu interno (área /app): 4 itens com verbo concreto + Ajustes, onde moram
+ * conectar redes (/app/conexoes) e memória da marca (/app/base, por URL/Ajustes).
  *
  * Fase 1 do roadmap (Foco): o menu mostra só o ciclo. As áreas abaixo saíram
  * do menu mas as rotas continuam funcionando por URL (congeladas, não
@@ -161,14 +161,11 @@ export const PORTAL_SHORTCUTS: ReadonlyArray<{
   label: string;
   kind: "plan" | "workspace";
 }> = [
-  { href: "/app/onboarding", label: "Primeiros passos", kind: "plan" },
   { href: "/app/week", label: "Minha semana", kind: "plan" },
-  { href: "/app/director", label: "Meu próximo movimento", kind: "plan" },
-  { href: "/app/base", label: "Memória da marca", kind: "plan" },
-  { href: "/app/criar", label: "Criar ↗", kind: "workspace" },
-  { href: "/app/video", label: "MODO Video", kind: "plan" },
-  { href: "/app/publisher", label: "Aprovar e publicar", kind: "plan" },
-  { href: "/app/conexoes", label: "Conectar redes", kind: "plan" },
+  { href: "/app/criar", label: "Criar", kind: "workspace" },
+  { href: "/app/publisher", label: "Publicar", kind: "plan" },
+  { href: "/app/planos", label: "Conta", kind: "plan" },
+  { href: "/app/conexoes", label: "Ajustes", kind: "plan" },
 ];
 
 /** Rotas que saíram do menu na fase 1, mas seguem acessíveis por URL. */

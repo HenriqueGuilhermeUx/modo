@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { prerenderedSnapshot } from "./prerender-snapshot";
-import { normalizePath, PORTAL_SHORTCUTS, resolveRoute, type RouteKey } from "./routes";
+import { normalizePath, resolveRoute, type RouteKey } from "./routes";
 const MobilePWA = lazy(() => import("./MobilePWA"));
 const CreativeEngineWorkspace = lazy(() => import("./CreativeEngineWorkspace"));
 const ConnectionCenter = lazy(() => import("./ConnectionCenter"));
@@ -77,22 +77,6 @@ function RouteLoading() {
 function suspended(node: ReactNode) {
   return <Suspense fallback={<RouteLoading />}>{node}</Suspense>;
 }
-function PortalShortcuts() {
-  return (
-    <div className="portal-floating-actions">
-      {PORTAL_SHORTCUTS.map((item) => (
-        <a
-          key={item.href}
-          className={item.kind === "plan" ? "portal-plan-entry" : "portal-workspace-entry"}
-          href={item.href}
-        >
-          {item.label}
-        </a>
-      ))}
-    </div>
-  );
-}
-
 const PAGES: Record<Exclude<RouteKey, "redirectHome">, () => ReactNode> = {
   demandPublic: () => <DemandPublicLanding />,
   terms: () => <TermsOfUsePage />,
@@ -153,7 +137,6 @@ const PAGES: Record<Exclude<RouteKey, "redirectHome">, () => ReactNode> = {
       <PasswordRecoveryEntry mode="business" />
       <PortalWelcomeGuide />
       <ProductPathGuideAddon mode="portal" />
-      <PortalShortcuts />
     </>
   ),
   landing: () => <ImpactLanding />,

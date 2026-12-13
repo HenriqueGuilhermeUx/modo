@@ -326,7 +326,7 @@ export default function BillingWorkspace() {
               {dashboard.usage.status === "retrying"
                 ? "A Woovi fará novas tentativas. Atualize o saldo da conta vinculada para evitar suspensão."
                 : agencyMode
-                  ? "Clientes, créditos, equipe e limites estão disponíveis até o fim deste ciclo."
+                  ? "Clientes, peças, equipe e limites estão disponíveis até o fim deste ciclo."
                   : "Créditos e limites estão disponíveis até o fim deste ciclo."}
             </p>
             <div className="billing-success-actions">
@@ -447,7 +447,7 @@ export default function BillingWorkspace() {
                 {effectivePaymentMethod === "card" ? (
                   <div className="billing-fields">
                     <p>
-                      Você terá <strong>7 dias grátis</strong> com todos os créditos do plano{" "}
+                      Você terá <strong>7 dias grátis</strong> com todas as peças do plano{" "}
                       {planNames[plan]}. O cartão é cadastrado na página segura do Stripe e a
                       primeira cobrança de {price}/mês só acontece ao fim do trial — cancele antes,
                       pelo painel, e não paga nada. Não pedimos CPF nem endereço aqui: o Stripe
@@ -642,7 +642,7 @@ export default function BillingWorkspace() {
                   <span>AGUARDANDO CONFIRMAÇÃO • CARTÃO</span>
                   <h2>Conclua o cadastro do cartão.</h2>
                   <p>
-                    Você tem {stripeCheckout.trialDays} dias grátis com os créditos do plano. A
+                    Você tem {stripeCheckout.trialDays} dias grátis com as peças do plano. A
                     primeira cobrança só acontece ao fim do trial. Depois da confirmação, esta tela
                     atualizará automaticamente e liberará seu novo ciclo.
                   </p>

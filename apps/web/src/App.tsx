@@ -46,7 +46,7 @@ const pricingPlans: PricingPlan[] = [
     description: "Seu plano da semana pronto, com 3 posts por semana para manter a constância.",
     limits: [
       "1 marca",
-      "Plano semanal",
+      "≈ 1 semana completa por semana",
       "12 peças por mês",
       "1 Reel por mês",
       "Conteúdo para 2 redes",
@@ -62,7 +62,7 @@ const pricingPlans: PricingPlan[] = [
       "Toda segunda, a semana pronta: posts e Reels com a sua cara. Você aprova no celular.",
     limits: [
       "1 marca",
-      "Plano semanal",
+      "≈ 1 semana completa toda semana",
       "24 peças por mês",
       "4 Reels por mês",
       "Conteúdo para 4 redes",
@@ -79,6 +79,7 @@ const pricingPlans: PricingPlan[] = [
     description: "Apoio, gestão e criação para cada cliente que você atende, com aprovação por link e vários usuários.",
     limits: [
       "5 marcas incluídas",
+      "≈ 1 semana completa por cliente",
       "Tudo do Presença por marca",
       "Aprovação do cliente por link",
       "Vários usuários",
@@ -90,57 +91,6 @@ const pricingPlans: PricingPlan[] = [
   },
 ];
 
-const weeklyDeliveries = [
-  [
-    "01",
-    "O plano da semana",
-    "Toda segunda, o que postar, em que dia e por quê — escolhido a partir do seu objetivo e do que funcionou antes.",
-  ],
-  [
-    "02",
-    "Posts e carrosséis prontos",
-    "Texto, imagem e legenda escritos para o seu público, no jeito de falar da sua marca. Nada de modelo genérico.",
-  ],
-  [
-    "03",
-    "Reels sem aparecer em vídeo",
-    "Roteiro, cenas, narração em português e legendas. Sai um MP4 vertical pronto para postar.",
-  ],
-  [
-    "04",
-    "Ajustes em uma frase",
-    "“Deixa mais curto”, “fala do preço”. Você pede como pediria a uma pessoa e a peça volta revisada.",
-  ],
-  [
-    "05",
-    "Memória da marca",
-    "Público, oferta, tom e histórico ficam guardados. Você não explica o seu negócio de novo a cada post.",
-  ],
-  [
-    "06",
-    "O que funcionou",
-    "Com a conta conectada, a MODO lê o desempenho de cada post e usa isso na semana seguinte.",
-  ],
-];
-
-const audiences = [
-  [
-    "Saúde e estética",
-    "Clínicas, dentistas, nutricionistas, psicólogos e fisioterapeutas, que vendem confiança antes de vender consulta.",
-  ],
-  [
-    "Beleza e bem-estar",
-    "Salões, barbearias, estúdios e esteticistas que precisam aparecer toda semana, não só quando sobra tempo.",
-  ],
-  [
-    "Advocacia e contabilidade",
-    "Escritórios que querem mostrar conhecimento com constância, sem parecer propaganda.",
-  ],
-  [
-    "Escolas e cursos",
-    "Escolas, cursos livres e professores que vendem confiança antes de vender matrícula.",
-  ],
-];
 
 const Logo = () => <img className="logo" src="/logo.svg" alt="MODO" />;
 
@@ -223,8 +173,6 @@ export default function App() {
         </a>
         <nav className="nav">
           <a href="#como-funciona">Como funciona</a>
-          <a href="#entregas">O que você recebe</a>
-          <a href="#para-quem">Para quem</a>
           <a href="#planos">Planos</a>
           <a href="/agency">Para freelancers e criadores</a>
         </nav>
@@ -252,11 +200,11 @@ export default function App() {
               Reels com a sua cara. Você revisa, aprova e publica.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="#diagnostico">
-                Analisar minha marca grátis <span>↓</span>
+              <a className="button button-primary" href="/app">
+                Testar 7 dias grátis, sem cartão ↗
               </a>
-              <a className="text-link" href="/app">
-                Testar 7 dias grátis ↗
+              <a className="text-link" href="#diagnostico">
+                ou analise seu Instagram grátis
               </a>
             </div>
             <div className="hero-proof">
@@ -436,142 +384,25 @@ export default function App() {
             </article>
             <article>
               <span>03</span>
-              <h3>Revise e aprove no celular</h3>
-              <p>Peça ajustes em uma frase. Nada sai sem a sua aprovação.</p>
-            </article>
-            <article>
-              <span>04</span>
-              <h3>Publique</h3>
+              <h3>Aprove, baixe e publique</h3>
               <p>
-                Baixe as imagens, copie a legenda e poste em 1 minuto. A publicação direta no
-                Instagram e no Facebook está em liberação pela Meta.
+                Peça ajustes em uma frase, baixe as peças e poste em 1 minuto por peça. Nada sai
+                sem a sua aprovação; a publicação direta está em liberação pela Meta.
               </p>
             </article>
           </div>
         </section>
 
-        <section className="fishing-deliveries" id="entregas">
-          <div className="container">
-            <div className="fishing-section-heading">
-              <div className="section-kicker">O QUE VOCÊ RECEBE</div>
-              <h2>
-                Não é um painel vazio. <strong>É a semana feita.</strong>
-              </h2>
-              <p>
-                Você não precisa saber marketing, escrever prompt nem montar calendário. A MODO
-                decide, cria e você aprova.
-              </p>
-            </div>
-            <div className="fishing-value-grid">
-              {weeklyDeliveries.map(([number, title, copy]) => (
-                <article key={number}>
-                  <span>{number}</span>
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{copy}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
 
-        <section className="fishing-audience container" id="para-quem">
-          <div className="fishing-section-heading">
-            <div className="section-kicker">PARA QUEM</div>
-            <h2>
-              Feito para quem vende serviço <strong>e faz o próprio marketing.</strong>
-            </h2>
-          </div>
-          <div className="fishing-audience-grid">
-            {audiences.map(([title, copy]) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-                <a href="#diagnostico">Ver o que a MODO faria pela minha marca →</a>
-              </article>
-            ))}
-          </div>
-        </section>
 
-        <section className="fishing-channels">
-          <div className="container fishing-channels-grid">
-            <div>
-              <div className="section-kicker light">POR QUE NÃO SÓ O CHATGPT</div>
-              <h2>
-                Uma IA genérica escreve um post. <strong>A MODO cuida da sua semana.</strong>
-              </h2>
-              <p>
-                No ChatGPT, você explica o negócio toda vez, decide o que pedir e monta o calendário
-                sozinho. A MODO guarda a sua marca, decide o próximo movimento e aprende com o que
-                funcionou.
-              </p>
-              <div className="fishing-channel-tags">
-                <span>Lembra da sua marca</span>
-                <span>Sem escrever prompt</span>
-                <span>Calendário pronto</span>
-                <span>Aprovação no celular</span>
-                <span>Reels com narração</span>
-              </div>
-            </div>
-            <aside>
-              <small>CUIDA DE VÁRIAS MARCAS?</small>
-              <h3>Publicitários e criadores freelancers:</h3>
-              <ul>
-                <li>5 marcas na mesma conta</li>
-                <li>Briefing de cada cliente guardado</li>
-                <li>Aprovação do cliente por link</li>
-                <li>Vários usuários no time</li>
-              </ul>
-              <a className="button button-green" href="/agency">
-                Conhecer o plano Agência
-              </a>
-            </aside>
-          </div>
-        </section>
 
-        <section className="fishing-trial container" id="teste">
-          <div className="fishing-trial-copy">
-            <div className="section-kicker">TESTE GRÁTIS</div>
-            <h2>Sete dias para ver a sua primeira semana pronta.</h2>
-            <p>
-              O teste é guiado: você conta sobre a marca, a MODO cria as primeiras peças e você
-              decide se quer continuar.
-            </p>
-            <div className="fishing-trial-badges">
-              <span>7 dias grátis</span>
-              <span>3 créditos gratuitos</span>
-              <span>1 marca</span>
-              <span>Sem cartão</span>
-              <span>Sem marca-d’água</span>
-            </div>
-            <a className="button button-primary" href="/app">
-              Começar meu teste grátis ↗
-            </a>
-          </div>
-          <div className="fishing-trial-plan">
-            <strong>O que dá para fazer no teste</strong>
-            <div>
-              <span>Marca</span>
-              <p>Guardar o seu negócio, público e tom</p>
-            </div>
-            <div>
-              <span>Criação</span>
-              <p>Receber as suas primeiras peças prontas</p>
-            </div>
-            <div>
-              <span>Revisão</span>
-              <p>Pedir ajustes e baixar o que aprovar</p>
-            </div>
-          </div>
-        </section>
 
         <section className="pricing-section fishing-pricing" id="planos">
           <div className="container">
             <div className="pricing-heading">
               <div className="section-kicker">PLANOS</div>
               <h2>Escolha o seu ritmo de publicação.</h2>
-              <p>Todos os planos incluem o plano semanal, a memória da marca e a revisão.</p>
+              <p>Todos incluem a semana pronta, a memória da sua marca e a revisão. Teste de 7 dias, sem cartão, com 3 créditos gratuitos para conhecer.</p>
             </div>
             <div className="pricing-grid fishing-pricing-grid">
               {pricingPlans.map((plan) => (
@@ -637,20 +468,6 @@ export default function App() {
               </p>
             </details>
             <details>
-              <summary>Vai ficar com cara de IA?</summary>
-              <p>
-                A MODO usa o tom, o público, a oferta e o histórico da sua marca em toda peça. Se
-                algo não parecer você, peça o ajuste em uma frase.
-              </p>
-            </details>
-            <details>
-              <summary>Preciso aparecer em vídeo?</summary>
-              <p>
-                Não. Os Reels podem ser feitos com imagens, legendas e narração em português. Se
-                quiser, troque qualquer cena por uma foto ou vídeo seu.
-              </p>
-            </details>
-            <details>
               <summary>O teste exige cartão?</summary>
               <p>Não. São 7 dias de teste, com 3 créditos gratuitos e 1 marca, sem cartão, para ver o resultado com a sua marca.</p>
             </details>
@@ -661,18 +478,6 @@ export default function App() {
           </div>
         </section>
 
-        <section className="final-cta fishing-final-cta">
-          <div className="container">
-            <div>
-              <div className="section-kicker light">COMECE PELA SUA MARCA</div>
-              <h2>Sua próxima semana de posts pode estar pronta hoje.</h2>
-              <p>Analise sua marca grátis ou teste a MODO por 7 dias, com 3 créditos gratuitos e sem cartão.</p>
-            </div>
-            <a className="button button-green" href="/app">
-              Testar grátis por 7 dias
-            </a>
-          </div>
-        </section>
       </main>
 
       <footer className="footer container fishing-footer">

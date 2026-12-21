@@ -108,8 +108,15 @@ async function main() {
   const entryPoint = fileURLToPath(new URL("../video-remotion-entry.ts", import.meta.url));
   const { server, imageUrl } = await startSmokeAssetServer();
   const inputProps = createInputProps(imageUrl);
-
   try {
+    const testWav = process.env.MODO_SMOKE_AUDIO_WAV;
+    if (testWav) {
+      const fixture = await readFile(testWav);
+      if (fixture.length < 44 || fixture.toString("ascii", 0, 4) !== "RIFF"
+        || fixture.toString("ascii", 8, 12) !== "WAVE") throw new Error("Fixture WAV inválida.");
+      inputProps.scenes[0].audioUrl = `data:audio/wav;base64,${fixture.toString("base64")}`;
+    }
+    const browserExecutable = process.env.MODO_SMOKE_BROWSER || undefined;
     console.log("[MODO Video] Empacotando composição Remotion First Cut V1.8...");
     const serveUrl = await bundle({
       entryPoint,
@@ -127,6 +134,7 @@ async function main() {
     const composition = await selectComposition({
       serveUrl,
       id: "ModoVideo15",
+      browserExecutable,
       inputProps,
     });
 
@@ -136,6 +144,7 @@ async function main() {
     await renderMedia({
       composition,
       serveUrl,
+      browserExecutable,
       codec: "h264",
       pixelFormat: "yuv420p",
       outputLocation,

@@ -25,6 +25,7 @@ import "./onboarding.css";
 import "./smart-onboarding.css";
 import "./marketing-clarity.css";
 import "./quick-start.css";
+import "./reference-start.css";
 import "./studio.css";
 import "./video.css";
 import "./week.css";

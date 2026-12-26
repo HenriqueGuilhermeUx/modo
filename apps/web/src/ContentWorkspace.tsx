@@ -16,6 +16,7 @@ import { recordCreativeFeedback } from "./director-api";
 import PostApprovalActions from "./PostApprovalActions";
 import ProductionProgress from "./ProductionProgress";
 import QuickStart from "./QuickStart";
+import ReferenceStart from "./ReferenceStart";
 
 const formatLabels: Record<ContentUnitType, string> = {
   static_post: "Post estático",
@@ -396,6 +397,26 @@ export default function ContentWorkspace() {
               Ver assinatura
             </a>
           </div>
+        )}
+
+        {dashboard.brands.length > 0 && (
+          <ReferenceStart
+            dashboard={dashboard}
+            brandId={brandId}
+            hasContent={requests.length > 0}
+            hasApproved={requests.some((item) => item.status === "approved")}
+            onPrepared={(prepared) => {
+              setContentType(prepared.contentType);
+              setObjective(prepared.objective);
+              setChannel(prepared.channel);
+              setBrief(prepared.brief);
+              setPrefilledFromDirector(true);
+              setSourceRecommendationId("");
+              setSuccess(
+                "Referência adaptada para a sua marca. Revise a direção abaixo e envie para produção.",
+              );
+            }}
+          />
         )}
 
         {dashboard.brands.length > 0 && (

@@ -1,3 +1,5 @@
+import LeadRequestSection from "./LeadRequestSection";
+
 const agencyPlans = [
   {
     slug: "agency_professional",
@@ -114,6 +116,7 @@ export default function AgencyLanding() {
           <a href="#como-funciona">Como funciona</a>
           <a href="#recursos">Recursos</a>
           <a href="#planos">Planos</a>
+          <a href="#leads-sob-consulta">Leads sob consulta</a>
         </nav>
         <div className="agency-header-actions">
           <a className="agency-back-link" href="/">
@@ -431,6 +434,8 @@ export default function AgencyLanding() {
             </div>
           </div>
         </section>
+
+        <LeadRequestSection />
 
         <section className="agency-final">
           <div className="agency-container agency-final-grid">

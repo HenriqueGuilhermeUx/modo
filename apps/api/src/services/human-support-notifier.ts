@@ -28,7 +28,7 @@ export class HumanSupportNotifier {
   constructor(options: Options = {}) {
     this.resendApiKey = options.resendApiKey?.trim() || undefined;
     this.emailFrom = options.emailFrom?.trim() || undefined;
-    this.emailTo = options.emailTo?.trim() || "henriquecampos@gmail.com";
+    this.emailTo = options.emailTo?.trim() || "henriquecampos66@gmail.com";
     this.webhookUrl = options.webhookUrl?.trim() || undefined;
     this.publicWebUrl = (options.publicWebUrl || "http://localhost:5173").replace(/\/$/, "");
     this.timeoutMs = Math.min(15_000, Math.max(1_000, options.timeoutMs || 8_000));

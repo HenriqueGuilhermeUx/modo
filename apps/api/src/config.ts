@@ -88,7 +88,7 @@ const ConfigSchema = z
     HUMAN_SUPPORT_EMAIL_FROM: optionalTrimmedString,
     HUMAN_SUPPORT_EMAIL_TO: z.preprocess(
       emptyToUndefined,
-      z.string().email().default("henriquecampos@gmail.com"),
+      z.string().email().default("henriquecampos66@gmail.com"),
     ),
     HUMAN_SUPPORT_NOTIFICATION_WEBHOOK_URL: optionalUrl,
     HUMAN_SUPPORT_RESPONSE_SLA_BUSINESS_DAYS: z.coerce.number().int().min(1).max(10).default(2),

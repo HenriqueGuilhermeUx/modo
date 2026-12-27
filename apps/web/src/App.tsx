@@ -1,6 +1,7 @@
 import { nicheLabels, type DiagnosticJob, type Niche } from "@modo/contracts";
 import { type FormEvent, useEffect, useState } from "react";
 import { createDiagnostic, getDiagnostic } from "./api";
+import LeadRequestSection from "./LeadRequestSection";
 
 const DIAGNOSTIC_CACHE_KEY = "modo.lastDiagnostic";
 
@@ -226,6 +227,7 @@ export default function App() {
           <a href="#entregas">O que você recebe</a>
           <a href="#para-quem">Para quem</a>
           <a href="#planos">Planos</a>
+          <a href="#leads-sob-consulta">Leads sob consulta</a>
           <a href="/agency">Para freelancers e criadores</a>
         </nav>
         <div className="header-actions">
@@ -618,6 +620,8 @@ export default function App() {
             </p>
           </div>
         </section>
+
+        <LeadRequestSection />
 
         <section className="fishing-faq container">
           <div className="fishing-section-heading">

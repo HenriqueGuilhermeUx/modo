@@ -52,6 +52,7 @@ import "./prospector.css";
 import "./demand.css";
 import "./demand-public.css";
 import "./legal.css";
+import "./lead-request.css";
 const rootElement = document.getElementById("root")!;
 capturePrerendered(rootElement);
 

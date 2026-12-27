@@ -1,6 +1,5 @@
 import { nicheLabels, type Dashboard, type Niche } from "@modo/contracts";
 import { type FormEvent, useEffect, useState } from "react";
-import ActivationChecklist from "./ActivationChecklist";
 import {
   createBrand,
   getDashboard,
@@ -39,7 +38,6 @@ export default function Portal() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
 
   const [brandName, setBrandName] = useState("");
   const [brandWebsite, setBrandWebsite] = useState("");
@@ -69,7 +67,8 @@ export default function Portal() {
     setError("");
     try {
       if (mode === "register") {
-        await registerAccount({ name, email, password, organizationName });
+        // A marca nasce no passo seguinte (1 campo); a organização começa com o nome da pessoa.
+        await registerAccount({ name, email, password, organizationName: name.trim() });
       } else {
         await loginAccount({ email, password });
       }
@@ -133,16 +132,11 @@ export default function Portal() {
         </a>
         <section className="portal-auth-copy">
           <div className="section-kicker">MODO ACCOUNT</div>
-          <h1>Entre no modo contínuo da sua marca.</h1>
-          <p>
-            Cadastre sua operação, organize a primeira marca e acompanhe créditos, limites e
-            produção em um único lugar.
-          </p>
+          <h1>Sua semana de marketing pronta em 15 minutos.</h1>
+          <p>Crie a conta, conte sua marca em 1 campo e receba as primeiras peças.</p>
           <div className="portal-benefits">
             <span>7 dias grátis, sem cartão</span>
-            <span>3 créditos gratuitos no teste</span>
-            <span>1 marca no trial</span>
-            <span>Sem publicação automática: você baixa e publica</span>
+            <span>Você aprova, baixa e publica</span>
           </div>
         </section>
 
@@ -179,14 +173,6 @@ export default function Portal() {
                 <label>
                   Seu nome
                   <input value={name} onChange={(event) => setName(event.target.value)} required />
-                </label>
-                <label>
-                  Nome da marca ou empresa
-                  <input
-                    value={organizationName}
-                    onChange={(event) => setOrganizationName(event.target.value)}
-                    required
-                  />
                 </label>
               </>
             )}
@@ -242,11 +228,13 @@ export default function Portal() {
           <img src="/logo.svg" alt="MODO" />
         </a>
         <nav>
-          <a className="active" href="#overview">
-            Visão geral
+          <a className="active" href="/app/week">
+            Minha semana
           </a>
-          <a href="#brands">Marcas</a>
-          <a href="#credits">Créditos</a>
+          <a href="/app/criar">Criar</a>
+          <a href="/app/publisher">Publicar</a>
+          <a href="/app/planos">Conta</a>
+          <a href="/app/conexoes">Ajustes</a>
         </nav>
         <div className="portal-account">
           <strong>{dashboard.user.name}</strong>
@@ -261,145 +249,185 @@ export default function Portal() {
             <small>{dashboard.organization.name}</small>
             <h1>Bom ter você em modo presença.</h1>
           </div>
-          <a className="button button-primary" href="/#diagnostico">
-            Novo diagnóstico
-          </a>
+          <span className="portal-pieces-left">
+            {dashboard.usage.creditsRemaining} peças restantes
+          </span>
         </header>
 
         {error && <div className="portal-error portal-error-wide">{error}</div>}
 
-        <ActivationChecklist />
-
-        <section className="portal-video-entry">
-          <div>
-            <small>NOVO · MODO VIDEO</small>
-            <h2>Seu Reel pode nascer com o primeiro corte pronto.</h2>
-            <p>
-              Da estratégia ao MP4: roteiro, cenas, B-roll ou mídia própria, legendas, ritmo,
-              Quality Gate e aprovação. Você baixa e publica.
-            </p>
-          </div>
-          <div className="portal-video-entry-actions">
-            <a className="button button-primary" href="/app/video">
-              Abrir MODO Video
-            </a>
-            <a className="button button-secondary" href="/app/content?format=video">
-              Criar um Reel
-            </a>
-          </div>
-        </section>
-
-        <section className="portal-overview" id="overview">
-          <article className="portal-stat portal-stat-primary">
-            <small>Saldo disponível</small>
-            <strong>{dashboard.usage.creditsRemaining}</strong>
-            <span>de {dashboard.usage.creditsGranted} créditos neste ciclo</span>
-          </article>
-          <article className="portal-stat">
-            <small>Plano atual</small>
-            <strong>{planNames[dashboard.usage.plan]}</strong>
-            <span>Renova em {formatDate(dashboard.usage.periodEnd)}</span>
-          </article>
-          <article className="portal-stat">
-            <small>Marcas ativas</small>
-            <strong>
-              {dashboard.brands.length}/{dashboard.usage.entitlements.maxBrands}
-            </strong>
-            <span>Limite do plano atual</span>
-          </article>
-        </section>
-
-        <section className="portal-panel" id="credits">
-          <div className="portal-panel-heading">
-            <div>
-              <small>CAPACIDADE MENSAL</small>
-              <h2>Uso de créditos</h2>
-            </div>
-            <strong>{usagePercent}% utilizado</strong>
-          </div>
-          <div className="portal-usage-bar">
-            <span style={{ width: `${usagePercent}%` }} />
-          </div>
-          <div className="portal-usage-details">
-            <span>Posts: {dashboard.usage.usageByType.static_post}</span>
-            <span>Stories: {dashboard.usage.usageByType.story}</span>
-            <span>
-              Carrosséis: {dashboard.usage.usageByType.carousel}/
-              {dashboard.usage.entitlements.maxCarouselsPerMonth}
-            </span>
-            <span>
-              Reels: {dashboard.usage.usageByType.short_video_script}/
-              {dashboard.usage.entitlements.maxShortVideoScriptsPerMonth}
-            </span>
-          </div>
-        </section>
-
-        <section className="portal-brands" id="brands">
-          <div className="portal-section-heading">
-            <div>
-              <small>MODO BRAND</small>
-              <h2>Suas marcas</h2>
-            </div>
-            <span>{dashboard.brands.length} cadastrada(s)</span>
-          </div>
-
-          <div className="portal-brand-grid">
-            {dashboard.brands.map((brand) => (
-              <article className="portal-brand-card" key={brand.id}>
-                <div className="portal-brand-avatar">{brand.name.slice(0, 1).toUpperCase()}</div>
-                <div>
-                  <h3>{brand.name}</h3>
-                  <p>{nicheLabels[brand.niche]}</p>
-                </div>
-                <small>{brand.instagramHandle || brand.websiteUrl || "Contexto inicial"}</small>
-              </article>
-            ))}
-
-            {!brandLimitReached && (
+        {/* Um bloco principal por estado: a tela responde "o que faço agora?". */}
+        <section className="portal-next-step">
+          {dashboard.brands.length === 0 ? (
+            <>
+              <h2>Primeiro, sua marca.</h2>
+              <p>Um campo só. O resto a MODO aprende com você depois.</p>
               <form className="portal-brand-form" onSubmit={handleCreateBrand}>
-                <div>
-                  <small>NOVA MARCA</small>
-                  <h3>Organize o primeiro contexto</h3>
-                </div>
                 <input
-                  placeholder="Nome da marca"
+                  placeholder="Nome da sua marca"
                   value={brandName}
                   onChange={(event) => setBrandName(event.target.value)}
                   required
                 />
-                <input
-                  placeholder="Site (opcional)"
-                  value={brandWebsite}
-                  onChange={(event) => setBrandWebsite(event.target.value)}
-                />
-                <input
-                  placeholder="Instagram (opcional)"
-                  value={brandInstagram}
-                  onChange={(event) => setBrandInstagram(event.target.value)}
-                />
-                <select
-                  value={brandNiche}
-                  onChange={(event) => setBrandNiche(event.target.value as Niche)}
-                >
-                  {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
-                    <option value={niche} key={niche}>
-                      {nicheLabels[niche]}
-                    </option>
-                  ))}
-                </select>
+                <details>
+                  <summary>Adicionar site, Instagram e segmento (opcional)</summary>
+                  <input
+                    placeholder="Site (opcional)"
+                    value={brandWebsite}
+                    onChange={(event) => setBrandWebsite(event.target.value)}
+                  />
+                  <input
+                    placeholder="Instagram (opcional)"
+                    value={brandInstagram}
+                    onChange={(event) => setBrandInstagram(event.target.value)}
+                  />
+                  <select
+                    value={brandNiche}
+                    onChange={(event) => setBrandNiche(event.target.value as Niche)}
+                  >
+                    {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
+                      <option value={niche} key={niche}>
+                        {nicheLabels[niche]}
+                      </option>
+                    ))}
+                  </select>
+                </details>
                 <button className="button button-primary" disabled={submitting}>
-                  {submitting ? "Salvando..." : "Cadastrar marca"}
+                  {submitting ? "Salvando..." : "Cadastrar minha marca"}
                 </button>
               </form>
-            )}
-          </div>
-
-          {brandLimitReached && (
-            <div className="portal-limit-note">
-              Você atingiu o limite de marcas do plano atual. O upgrade liberará mais operações.
-            </div>
+            </>
+          ) : (
+            <>
+              <h2>Sua semana, pronta para montar.</h2>
+              <p>
+                {dashboard.brands[0].name}: monte a semana, aprove as peças e publique em 1
+                minuto por peça.
+              </p>
+              <div className="portal-next-step-actions">
+                <a className="button button-primary" href="/app/week">
+                  Montar minha semana
+                </a>
+                <a className="button button-secondary" href="/app/publisher">
+                  Baixar e publicar
+                </a>
+              </div>
+            </>
           )}
         </section>
+
+        {/* Estatísticas, créditos detalhados e marcas saem da frente: moram aqui. */}
+        <details className="portal-account-details">
+          <summary>Conta e limites</summary>
+          <section className="portal-overview" id="overview">
+            <article className="portal-stat portal-stat-primary">
+              <small>Peças restantes</small>
+              <strong>{dashboard.usage.creditsRemaining}</strong>
+              <span>de {dashboard.usage.creditsGranted} neste ciclo</span>
+            </article>
+            <article className="portal-stat">
+              <small>Plano atual</small>
+              <strong>{planNames[dashboard.usage.plan]}</strong>
+              <span>Renova em {formatDate(dashboard.usage.periodEnd)}</span>
+            </article>
+            <article className="portal-stat">
+              <small>Marcas ativas</small>
+              <strong>
+                {dashboard.brands.length}/{dashboard.usage.entitlements.maxBrands}
+              </strong>
+              <span>Limite do plano atual</span>
+            </article>
+          </section>
+          <section className="portal-panel" id="credits">
+            <div className="portal-panel-heading">
+              <div>
+                <small>USO DO CICLO</small>
+                <h2>Peças usadas</h2>
+              </div>
+              <strong>{usagePercent}% utilizado</strong>
+            </div>
+            <div className="portal-usage-bar">
+              <span style={{ width: `${usagePercent}%` }} />
+            </div>
+            <div className="portal-usage-details">
+              <span>Posts: {dashboard.usage.usageByType.static_post}</span>
+              <span>Stories: {dashboard.usage.usageByType.story}</span>
+              <span>
+                Carrosséis: {dashboard.usage.usageByType.carousel}/
+                {dashboard.usage.entitlements.maxCarouselsPerMonth}
+              </span>
+              <span>
+                Reels: {dashboard.usage.usageByType.short_video_script}/
+                {dashboard.usage.entitlements.maxShortVideoScriptsPerMonth}
+              </span>
+            </div>
+          </section>
+          <section className="portal-brands" id="brands">
+            <div className="portal-section-heading">
+              <div>
+                <small>SUAS MARCAS</small>
+                <h2>Marcas</h2>
+              </div>
+              <span>{dashboard.brands.length} cadastrada(s)</span>
+            </div>
+            <div className="portal-brand-grid">
+              {dashboard.brands.map((brand) => (
+                <article className="portal-brand-card" key={brand.id}>
+                  <div className="portal-brand-avatar">{brand.name.slice(0, 1).toUpperCase()}</div>
+                  <div>
+                    <h3>{brand.name}</h3>
+                    <p>{nicheLabels[brand.niche]}</p>
+                  </div>
+                  <small>{brand.instagramHandle || brand.websiteUrl || "Contexto inicial"}</small>
+                </article>
+              ))}
+              {dashboard.brands.length > 0 && !brandLimitReached && (
+              <form className="portal-brand-form" onSubmit={handleCreateBrand}>
+                <input
+                  placeholder="Nome da sua marca"
+                  value={brandName}
+                  onChange={(event) => setBrandName(event.target.value)}
+                  required
+                />
+                <details>
+                  <summary>Adicionar site, Instagram e segmento (opcional)</summary>
+                  <input
+                    placeholder="Site (opcional)"
+                    value={brandWebsite}
+                    onChange={(event) => setBrandWebsite(event.target.value)}
+                  />
+                  <input
+                    placeholder="Instagram (opcional)"
+                    value={brandInstagram}
+                    onChange={(event) => setBrandInstagram(event.target.value)}
+                  />
+                  <select
+                    value={brandNiche}
+                    onChange={(event) => setBrandNiche(event.target.value as Niche)}
+                  >
+                    {(Object.keys(nicheLabels) as Niche[]).map((niche) => (
+                      <option value={niche} key={niche}>
+                        {nicheLabels[niche]}
+                      </option>
+                    ))}
+                  </select>
+                </details>
+                <button className="button button-primary" disabled={submitting}>
+                  {submitting ? "Salvando..." : "Cadastrar minha marca"}
+                </button>
+              </form>
+              )}
+            </div>
+            {brandLimitReached && (
+              <div className="portal-limit-note">
+                Você atingiu o limite de marcas do plano atual. O upgrade liberará mais operações.
+              </div>
+            )}
+            <p>
+              <a href="/app/base">Memória da marca</a> · <a href="/app/conexoes">Conectar redes</a>
+            </p>
+          </section>
+        </details>
       </main>
     </div>
   );

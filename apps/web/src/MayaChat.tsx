@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   getMayaContext,
+  getMayaHealth,
   postMayaChat,
   type MayaBrandMemory,
   type MayaContext,
@@ -42,13 +43,18 @@ export default function MayaChat({ brand, brandMemory }: MayaChatProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [bridgeConfigured, setBridgeConfigured] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!brand?.id) return;
+    void getMayaHealth().then((h) => setBridgeConfigured(h.bridgeConfigured === true)).catch(() => setBridgeConfigured(false));
+  }, []);
+
+  useEffect(() => {
+    if (!brand?.id || bridgeConfigured !== true) return;
     void getMayaContext()
       .then(setContext)
       .catch(() => setError("Não foi possível carregar o resumo da Maya agora."));
-  }, [brand?.id]);
+  }, [brand?.id, bridgeConfigured]);
 
   async function send(message: string) {
     const text = message.trim();
@@ -117,6 +123,8 @@ export default function MayaChat({ brand, brandMemory }: MayaChatProps) {
         .filter(Boolean)
         .join(" • ")
     : "";
+
+  if (bridgeConfigured !== true) return null;
 
   return (
     <section

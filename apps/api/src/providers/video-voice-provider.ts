@@ -1,3 +1,4 @@
+import { synthesizeRealtimeVideoSpeech } from "./realtime-video-speech.js";
 import { recordCost } from "../services/cost-meter.js";
 export type VideoVoiceProviderName = "openai" | "kokoro";
 
@@ -12,7 +13,7 @@ export interface VideoVoiceSynthesisInput {
 
 export interface VideoVoiceSynthesisResult {
   provider: VideoVoiceProviderName;
-  mimeType: "audio/mpeg";
+  mimeType: "audio/mpeg" | "audio/wav";
   data: Buffer;
 }
 
@@ -91,6 +92,40 @@ export class OpenAiVideoVoiceProvider implements VideoVoiceProvider {
     const data = Buffer.from(await response.arrayBuffer());
     if (!data.length) throw new Error("O provider de voz retornou um áudio vazio.");
     return { provider: this.name, mimeType: "audio/mpeg", data };
+  }
+}
+
+/** Realtime uses PCM/WAV, leaving the legacy Speech provider available only in the old mode. */
+export class OpenAiRealtimeVideoVoiceProvider implements VideoVoiceProvider {
+  readonly name = "openai" as const;
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly voice = "marin",
+    private readonly synthesizeSpeech = synthesizeRealtimeVideoSpeech,
+  ) {}
+
+  async synthesize(input: VideoVoiceSynthesisInput): Promise<VideoVoiceSynthesisResult> {
+    const text = speechInput(input.text);
+    if (!text) throw new Error("O roteiro não possui texto de locução para narrar.");
+    let ok = false;
+    try {
+      const seconds = Number.isFinite(input.targetDurationSeconds)
+        ? Math.min(90, Math.max(1, Math.round(input.targetDurationSeconds))) : 10;
+      const data = await this.synthesizeSpeech({ apiKey: this.apiKey, voice: this.voice, text, seconds });
+      ok = true;
+      return { provider: this.name, mimeType: "audio/wav", data };
+    } finally {
+      recordCost({
+        operation: "tts",
+        purpose: "video_voice",
+        model: "gpt-realtime-2.1-mini",
+        organizationId: input.organizationId,
+        reference: input.reference,
+        characters: text.length,
+        ok,
+      });
+    }
   }
 }
 
@@ -177,7 +212,12 @@ export function createVideoVoiceProvider(options: {
 }): VideoVoiceProvider | undefined {
   const env = options.env || process.env;
   const openai = options.openAiApiKey
-    ? new OpenAiVideoVoiceProvider(options.openAiApiKey, options.voiceModel, options.voiceName)
+    ? env.VIDEO_VOICE_OPENAI_TRANSPORT === "realtime"
+      ? new OpenAiRealtimeVideoVoiceProvider(
+          options.openAiApiKey,
+          safeText(env.OPENAI_REALTIME_VIDEO_VOICE) || undefined,
+        )
+      : new OpenAiVideoVoiceProvider(options.openAiApiKey, options.voiceModel, options.voiceName)
     : undefined;
   const kokoroUrl = safeText(env.KOKORO_TTS_URL);
   if (env.VIDEO_VOICE_PROVIDER === "kokoro" && kokoroUrl) {

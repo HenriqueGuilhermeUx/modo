@@ -229,6 +229,26 @@ describe("MODO Video", () => {
     );
   });
 
+  it("preserva o tipo WAV da reserva no render e no cache por cena", async () => {
+    const synthesize = vi.fn(async () => ({
+      provider: "openai" as const,
+      mimeType: "audio/wav" as const,
+      data: Buffer.from("RIFF-test-WAVE"),
+    }));
+    const service = new VideoService({ voiceProvider: { name: "kokoro", synthesize } });
+    const project = await service.createProject({
+      organizationId: "organization-one", content: contentRequest(), durationSeconds: 15,
+      captions: true, voiceover: true,
+    });
+    const row = (service as any).memory.get(project.id);
+    const first = await (service as any).renderScenes(row, "MODO");
+    expect(first.scenes.length).toBeGreaterThan(0);
+    expect(first.scenes.every((scene: any) => scene.audioUrl?.startsWith("data:audio/wav;base64,"))).toBe(true);
+    const second = await (service as any).renderScenes(row, "MODO");
+    expect(second.scenes.map((scene: any) => scene.audioUrl)).toEqual(first.scenes.map((scene: any) => scene.audioUrl));
+    expect(synthesize).toHaveBeenCalledTimes(first.scenes.length);
+  });
+
   it("ao editar a locução, invalida somente o áudio daquela cena", async () => {
     const synthesize = vi.fn(async ({ text }: { text: string }) => ({
       provider: "openai" as const,

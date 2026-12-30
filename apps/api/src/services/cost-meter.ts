@@ -90,6 +90,8 @@ export function estimateUsd(event: CostEvent): number | null {
   }
   // Kokoro roda no nosso servidor: sem custo por uso (o custo é a instância).
   if (model.startsWith("kokoro")) return 0;
+  // Realtime é cobrado por tokens; não aplicar a estimativa do Speech por caracteres.
+  if (model.startsWith("gpt-realtime")) return null;
   const seconds = (event.characters ?? 0) / TTS_CHARS_PER_SECOND;
   return round((seconds / 60) * TTS_USD_PER_MINUTE);
 }

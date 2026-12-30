@@ -5,6 +5,7 @@ import type {
   CreativeRecommendation,
 } from "@modo/contracts/creative-intelligence";
 import { useEffect, useMemo, useState } from "react";
+import MayaChat from "./MayaChat";
 import { getDashboard, getSessionToken } from "./api";
 import {
   generateCreativePlan,
@@ -309,6 +310,23 @@ export default function DirectorWorkspace() {
 
         {error && <div className="portal-error">{error}</div>}
         {success && <div className="workspace-success">{success}</div>}
+
+        {dashboard.brands.length > 0 && brand && (
+          <MayaChat
+            brand={brand}
+            brandMemory={
+              profile
+                ? {
+                    productsOrServices: profile.productsOrServicesToShow,
+                    priorities: profile.currentPriorities,
+                    recurringQuestions: profile.recurringQuestions,
+                    proof: profile.proofAvailable,
+                    notes: profile.notes,
+                  }
+                : undefined
+            }
+          />
+        )}
 
         {dashboard.brands.length === 0 ? (
           <section className="director-empty">

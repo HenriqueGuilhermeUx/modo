@@ -39,6 +39,10 @@ describe("registro das rotas da API", () => {
     expect(app.hasRoute({ method: "GET", url: "/api/v1/admin/human-operations/overview" })).toBe(
       true,
     );
+    // Maya dentro da Modo (Fase 1 do ecossistema).
+    expect(app.hasRoute({ method: "GET", url: "/api/v1/staff/maya/context" })).toBe(true);
+    expect(app.hasRoute({ method: "POST", url: "/api/v1/staff/maya/chat" })).toBe(true);
+    expect(app.hasRoute({ method: "GET", url: "/api/v1/staff/maya/health" })).toBe(true);
   });
 
   it("responde 401 no relatório mensal sem sessão", async () => {

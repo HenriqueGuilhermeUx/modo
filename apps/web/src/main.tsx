@@ -4,6 +4,7 @@ import Root from "./Root";
 import PwaChrome from "./PwaChrome";
 import { capturePrerendered } from "./prerender-snapshot";
 import { installFriendlyFetch } from "./friendly-fetch";
+import { initMetaPixel } from "./meta-pixel";
 import "./styles.css";
 import "./pwa-mobile.css";
 import "./creative-engine.css";
@@ -54,6 +55,7 @@ import "./demand-public.css";
 import "./legal.css";
 const rootElement = document.getElementById("root")!;
 capturePrerendered(rootElement);
+initMetaPixel();
 
 installFriendlyFetch(import.meta.env.VITE_API_URL || "http://localhost:4000");
 createRoot(rootElement).render(

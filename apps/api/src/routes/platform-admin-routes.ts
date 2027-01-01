@@ -11,6 +11,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { AuthService } from "../services/auth-service.js";
 import type { BillingService } from "../services/billing-service.js";
+import type { FunnelService } from "../services/funnel-service.js";
 import { AdminCreditService } from "../services/admin-credit-service.js";
 import { IntelligenceService } from "../services/intelligence-service.js";
 import {
@@ -24,6 +25,7 @@ interface Options {
   auth: AuthService;
   billing: BillingService;
   admin: PlatformAdminService;
+  funnel?: FunnelService;
   databaseUrl?: string;
   databaseSsl?: boolean;
 }
@@ -126,6 +128,15 @@ export async function registerPlatformAdminRoutes(app: FastifyInstance, options:
   app.get("/api/v1/admin/overview", async (request) => {
     await options.admin.authenticate(bearer(request));
     return options.admin.overview();
+  });
+
+  // Funil sell-now agregado (sem dado pessoal): scan -> signup/trial ->
+  // 1a peca -> download -> checkout -> Pix pago, totais + por semana.
+  app.get("/api/v1/admin/funnel", async (request) => {
+    await options.admin.authenticate(bearer(request));
+    const days = Number((request.query as { days?: string })?.days ?? 30);
+    if (!options.funnel) return { windowDays: days, totals: {}, weekly: [], conversionPct: {} };
+    return options.funnel.summary(days);
   });
 
   app.get("/api/v1/admin/organizations", async (request) => {

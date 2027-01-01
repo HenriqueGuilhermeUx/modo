@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { AuthError, type AuthService } from "../services/auth-service.js";
 import { activationEventNames, type ActivationService } from "../services/activation-service.js";
+import type { FunnelService } from "../services/funnel-service.js";
 
 const ActivationEventSchema = z.object({
   event: z.enum(activationEventNames),
@@ -21,7 +22,7 @@ function bearerToken(request: FastifyRequest) {
 
 export async function registerActivationRoutes(
   app: FastifyInstance,
-  options: { auth: AuthService; activation: ActivationService },
+  options: { auth: AuthService; activation: ActivationService; funnel?: FunnelService },
 ) {
   app.get("/api/v1/activation-summary", async (request) => {
     const context = await options.auth.authenticate(bearerToken(request));
@@ -41,6 +42,13 @@ export async function registerActivationRoutes(
         name: input.event,
         metadata,
       });
+      if (input.event === "asset_exported") {
+        await options.funnel?.record({
+          name: "piece_downloaded",
+          organizationId: context.organization.id,
+          metadata: { source: "studio_export" },
+        });
+      }
       return reply.code(201).send({ event });
     },
   );

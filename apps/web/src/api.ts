@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { trackCustomMetaEvent, trackMetaEvent } from "./meta-pixel";
 import {
   AuthSessionSchema,
   BrandCreateRequestSchema,
@@ -90,8 +91,14 @@ export async function getApiHealth(): Promise<ApiHealth> {
   }
   return ApiHealthSchema.parse(payload);
 }
+const trackedScans = new Set<string>();
 export async function getDiagnostic(id: string): Promise<DiagnosticJob> {
-  return DiagnosticJobSchema.parse(await request<unknown>(`/api/v1/diagnostics/${id}`));
+  const job = DiagnosticJobSchema.parse(await request<unknown>(`/api/v1/diagnostics/${id}`));
+  if (job.status === "completed" && !trackedScans.has(id)) {
+    trackedScans.add(id);
+    trackCustomMetaEvent("ScanCompleted", { content_name: "diagnostico" });
+  }
+  return job;
 }
 export const captureLead = (input: LeadCreateRequest) =>
   request<{ id: string; status: string }>("/api/v1/leads", {
@@ -107,6 +114,8 @@ export async function registerAccount(input: RegisterRequest): Promise<AuthSessi
   );
   saveSessionToken(s.token);
   sessionStorage.setItem("modo.startOnboarding", "true");
+  trackMetaEvent("CompleteRegistration", { content_name: "trial_7_dias" });
+  trackCustomMetaEvent("TrialStarted", { content_name: "trial_7_dias" });
   return s;
 }
 export async function loginAccount(input: LoginRequest): Promise<AuthSession> {
@@ -179,13 +188,15 @@ export async function retryContentRequest(id: string): Promise<ContentRequest> {
 export async function createWooviCheckout(
   input: WooviCheckoutRequest,
 ): Promise<WooviCheckoutResponse> {
-  return WooviCheckoutResponseSchema.parse(
+  const checkout = WooviCheckoutResponseSchema.parse(
     await request<unknown>(
       "/api/v1/payments/checkout",
       { method: "POST", body: JSON.stringify(WooviCheckoutRequestSchema.parse(input)) },
       true,
     ),
   );
+  trackMetaEvent("InitiateCheckout", { content_name: input.plan, currency: "BRL" });
+  return checkout;
 }
 export async function createStripeCheckout(
   input: StripeCheckoutRequest,

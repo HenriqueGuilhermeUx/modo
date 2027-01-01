@@ -5,6 +5,7 @@ import { AuthError } from "../services/auth-service.js";
 import { BillingService } from "../services/billing-service.js";
 import { PasswordResetError, PasswordResetService } from "../services/password-reset-service.js";
 import { WorkspaceAuthService, type WorkspaceType } from "../services/workspace-auth-service.js";
+import { FunnelService } from "../services/funnel-service.js";
 
 interface Options {
   databaseUrl?: string;
@@ -46,6 +47,10 @@ export async function registerWorkspaceAuthRoutes(app: FastifyInstance, options:
     databaseUrl: options.databaseUrl,
     databaseSsl: options.databaseSsl,
   });
+  const funnel = new FunnelService({
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
   const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
   const senderConfigured = Boolean(
     (process.env.PASSWORD_RESET_EMAIL_FROM || process.env.HUMAN_SUPPORT_EMAIL_FROM)?.trim(),
@@ -58,9 +63,9 @@ export async function registerWorkspaceAuthRoutes(app: FastifyInstance, options:
     emailFrom: process.env.PASSWORD_RESET_EMAIL_FROM || process.env.HUMAN_SUPPORT_EMAIL_FROM,
   });
 
-  await Promise.all([billing.initialize(), workspaceAuth.initialize(), passwordReset.initialize()]);
+  await Promise.all([billing.initialize(), workspaceAuth.initialize(), passwordReset.initialize(), funnel.initialize()]);
   app.addHook("onClose", async () => {
-    await Promise.all([workspaceAuth.close(), billing.close(), passwordReset.close()]);
+    await Promise.all([workspaceAuth.close(), billing.close(), passwordReset.close(), funnel.close()]);
   });
 
   function registerPair(workspaceType: WorkspaceType) {
@@ -73,6 +78,8 @@ export async function registerWorkspaceAuthRoutes(app: FastifyInstance, options:
           workspaceType,
         );
         await billing.createOrUpdateDemoSubscription(session.organization.id, "trial");
+        await funnel.record({ name: "signup", organizationId: session.organization.id, metadata: { workspace: workspaceType } });
+        await funnel.record({ name: "trial_started", organizationId: session.organization.id, metadata: { workspace: workspaceType } });
         return reply.code(201).send(session);
       },
     );

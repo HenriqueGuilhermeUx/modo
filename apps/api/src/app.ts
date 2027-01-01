@@ -40,6 +40,7 @@ import { registerStaffMayaRoutes } from "./routes/staff-maya-routes.js";
 import { registerStudioRoutes } from "./routes/studio-routes.js";
 import { assertPublicHttpUrl } from "./security/public-url.js";
 import { ActivationService } from "./services/activation-service.js";
+import { FunnelService, funnelDedupeHash } from "./services/funnel-service.js";
 import { AuthError, AuthService } from "./services/auth-service.js";
 import { BillingError, BillingService } from "./services/billing-service.js";
 import { CanvaService } from "./services/canva-service.js";
@@ -185,6 +186,10 @@ export async function createApp(options: CreateAppOptions) {
     databaseUrl: options.databaseUrl,
     databaseSsl: options.databaseSsl,
   });
+  const funnel = new FunnelService({
+    databaseUrl: options.databaseUrl,
+    databaseSsl: options.databaseSsl,
+  });
   const canva = new CanvaService({
     clientId: options.canvaClientId,
     clientSecret: options.canvaClientSecret,
@@ -252,6 +257,7 @@ export async function createApp(options: CreateAppOptions) {
   await content.initialize();
   await assets.initialize();
   await activation.initialize();
+  await funnel.initialize();
   await canva.initialize();
   await instagram.initialize();
   await payments.initialize();
@@ -264,6 +270,7 @@ export async function createApp(options: CreateAppOptions) {
       content.close(),
       assets.close(),
       activation.close(),
+      funnel.close(),
       canva.close(),
       instagram.close(),
       payments.close(),
@@ -297,7 +304,7 @@ export async function createApp(options: CreateAppOptions) {
       .header("cross-origin-resource-policy", "cross-origin")
       .send(asset.data);
   });
-  await registerActivationRoutes(app, { auth, activation });
+  await registerActivationRoutes(app, { auth, activation, funnel });
   await registerCreativeIntelligenceRoutes(app, {
     auth,
     databaseUrl: options.databaseUrl,
@@ -312,6 +319,7 @@ export async function createApp(options: CreateAppOptions) {
     auth,
     billing,
     admin,
+    funnel,
     databaseUrl: options.databaseUrl,
     databaseSsl: options.databaseSsl,
   });
@@ -418,6 +426,7 @@ export async function createApp(options: CreateAppOptions) {
     assetStorage: assets.storage,
     activationTracking: "enabled",
     activationStorage: activation.storage,
+    funnelStorage: funnel.storage,
     contentProvider: automation.mode,
     imageGeneration: automation.imageMode,
     canvaIntegration: canva.configured ? "configured" : "not_configured",
@@ -543,6 +552,8 @@ export async function createApp(options: CreateAppOptions) {
     async (request, reply) => {
       const session = await auth.register(RegisterRequestSchema.parse(request.body));
       await billing.createOrUpdateDemoSubscription(session.organization.id, "trial");
+      await funnel.record({ name: "signup", organizationId: session.organization.id, metadata: { workspace: "business", source: "legacy" } });
+      await funnel.record({ name: "trial_started", organizationId: session.organization.id, metadata: { workspace: "business", source: "legacy" } });
       return reply.code(201).send(session);
     },
   );
@@ -624,6 +635,7 @@ export async function createApp(options: CreateAppOptions) {
           channel: input.channel,
         },
       });
+      const isFirstPiece = (await content.list(context.organization.id)).length === 0;
       const created = await content.create(
         id,
         context.organization.id,
@@ -631,6 +643,14 @@ export async function createApp(options: CreateAppOptions) {
         credits,
         usage.entitlements.includedRevisionCycles,
       );
+      if (isFirstPiece) {
+        await funnel.record({
+          name: "first_piece",
+          organizationId: context.organization.id,
+          dedupeKey: funnelDedupeHash(`first_piece:${context.organization.id}`),
+          metadata: { contentType: input.contentType },
+        });
+      }
       void automation.dispatch(created, brand).catch((error) => {
         request.log.error({ error, contentRequestId: id }, "Falha no disparo de conteúdo");
       });
@@ -699,7 +719,13 @@ export async function createApp(options: CreateAppOptions) {
           "Use o mesmo e-mail da sua conta MODO.",
         );
       }
-      return reply.code(201).send(await payments.createCheckout(context.organization.id, input));
+      const checkout = await payments.createCheckout(context.organization.id, input);
+      await funnel.record({
+        name: "checkout_started",
+        organizationId: context.organization.id,
+        metadata: { plan: input.plan, provider: "woovi" },
+      });
+      return reply.code(201).send(checkout);
     },
   );
 
@@ -789,6 +815,12 @@ export async function createApp(options: CreateAppOptions) {
     try {
       if (lifecycle?.action === "paid") {
         await billing.applyPaidCycle(lifecycle.accountId, lifecycle.plan, lifecycle.eventKey);
+        await funnel.record({
+          name: "pix_paid",
+          organizationId: lifecycle.accountId,
+          dedupeKey: funnelDedupeHash(`pix_paid:${lifecycle.eventKey}`),
+          metadata: { plan: lifecycle.plan, provider: "woovi" },
+        });
       } else if (lifecycle?.action === "retrying") {
         await billing.setStatus(lifecycle.accountId, "retrying");
       } else if (lifecycle?.action === "suspend") {
@@ -830,13 +862,20 @@ export async function createApp(options: CreateAppOptions) {
   );
   app.get("/api/v1/diagnostics/:id", async (request, reply) => {
     const job = diagnostics.get((request.params as { id: string }).id);
-    return (
-      job ??
-      reply.code(404).send({
+    if (!job) {
+      return reply.code(404).send({
         code: "DIAGNOSTIC_NOT_FOUND",
         message: "Diagnóstico não encontrado.",
-      })
-    );
+      });
+    }
+    if (job.status === "completed") {
+      await funnel.record({
+        name: "scan_completed",
+        dedupeKey: funnelDedupeHash(`scan:${job.id}`),
+        metadata: { provider: options.diagnosticProviderName ?? "demo" },
+      });
+    }
+    return job;
   });
   app.post(
     "/api/v1/leads",

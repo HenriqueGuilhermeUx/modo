@@ -433,6 +433,13 @@ export async function createApp(options: CreateAppOptions) {
     platformAdmin: admin.enabled ? "enabled" : "disabled",
     paymentsProvider: payments.enabled ? "woovi" : "disabled",
     stripePayments: stripePayments.enabled ? "configured" : "not_configured",
+    // Modelo efetivo (nome, nunca chave): prova em producao que nenhum
+    // override de env voltou para a familia GPT-4 que aposenta.
+    openAiTextModel: options.openAiTextModel || "gpt-5-mini",
+    mayaAssistant:
+      options.staffAssistantUrl && options.staffModoServiceKey
+        ? "configured"
+        : "not_configured",
   }));
 
   // Video Lab BFF: sessions, subscription and credits are enforced by MODO.

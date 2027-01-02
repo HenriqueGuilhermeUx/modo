@@ -395,7 +395,7 @@ function Video({
   const [objective, setObjective] = useState("demanda");
   const [duration, setDuration] = useState(30);
   const [captions, setCaptions] = useState(true);
-  const [voiceover, setVoiceover] = useState(false);
+  const [voiceover, setVoiceover] = useState(true);
   const [request, setRequest] = useState<ContentRequest | null>(
     () => recent.find((x) => x.contentType === "short_video_script") || null,
   );
@@ -731,7 +731,7 @@ function Video({
             />
             <span>
               <b>Narração PT-BR</b>
-              <small>Voz por IA sincronizada com as cenas.</small>
+              <small>Ligada por padrão, com legenda no ritmo da fala. Desligue se quiser só legenda.</small>
             </span>
           </label>
           <button className="modo-native-primary" onClick={build} disabled={busy}>

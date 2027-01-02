@@ -157,8 +157,8 @@ jobs:
               "implantação assistida",
               "MODO PARTNER · FOUNDING COHORT",
               "Quero ser Founding Partner",
-              "MODO VIDEO · DO OBJETIVO AO REEL",
-              "O primeiro corte já chega montado.",
+              "MODO VIDEO · FIRST CUT V1.9",
+              "DO OBJETIVO AO PRIMEIRO CORTE",
           ]
 
           def fetch(url: str) -> str:

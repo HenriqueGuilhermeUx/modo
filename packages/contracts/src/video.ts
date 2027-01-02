@@ -109,6 +109,14 @@ export const VideoSceneMediaUploadSchema = z
   });
 export type VideoSceneMediaUpload = z.infer<typeof VideoSceneMediaUploadSchema>;
 
+/** Palavra da legenda sincronizada com a narração (frames relativos à cena). */
+export const VideoCaptionWordSchema = z.object({
+  text: z.string().trim().min(1).max(80),
+  startFrame: z.number().int().nonnegative(),
+  endFrame: z.number().int().positive(),
+});
+export type VideoCaptionWord = z.infer<typeof VideoCaptionWordSchema>;
+
 export const VideoSceneSchema = z.object({
   index: z.number().int().min(1).max(12),
   startFrame: z.number().int().nonnegative(),
@@ -127,6 +135,10 @@ export const VideoSceneSchema = z.object({
   visualPrompt: z.string().trim().max(1600).nullable().default(null),
   stockQuery: z.string().trim().max(240).nullable().default(null),
   stockCredit: VideoSceneStockCreditSchema.nullable().default(null),
+  /** Duração medida do áudio da narração; null/ausente = sem narração medida. */
+  audioDurationSeconds: z.number().positive().max(600).nullable().optional(),
+  /** Legenda palavra a palavra; ausente/vazia = legenda inteira por cena. */
+  captionWords: z.array(VideoCaptionWordSchema).max(220).optional(),
 });
 export type VideoScene = z.infer<typeof VideoSceneSchema>;
 

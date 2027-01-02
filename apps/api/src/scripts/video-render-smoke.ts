@@ -71,7 +71,7 @@ function createInputProps(imageUrl: string) {
       {
         index: 1,
         startFrame: 0,
-        endFrame: 450,
+        endFrame: 240,
         headline: "A estratégia vira vídeo.",
         visual: "Asset enquadrado pelo Media Lab dentro da direção dinâmica V1.8.",
         caption:
@@ -86,6 +86,14 @@ function createInputProps(imageUrl: string) {
         assetRevision: 1,
         visualPrompt: "Composição dinâmica de marketing.",
         audioUrl: silentWavDataUrl(),
+        audioDurationSeconds: 7.6,
+        captionWords: [
+          { text: "Smoke", startFrame: 2, endFrame: 18 },
+          { text: "real", startFrame: 18, endFrame: 32 },
+          { text: "do", startFrame: 32, endFrame: 42 },
+          { text: "renderer", startFrame: 42, endFrame: 70 },
+          { text: "Remotion", startFrame: 70, endFrame: 100 },
+        ],
       },
     ],
   };

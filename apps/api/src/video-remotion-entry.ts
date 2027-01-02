@@ -41,6 +41,8 @@ type RenderScene = {
   transition?: SceneTransition;
   assetRevision?: number;
   audioUrl?: string | null;
+  /** Legenda palavra a palavra (frames relativos à cena); ausente = legenda inteira. */
+  captionWords?: Array<{ text: string; startFrame: number; endFrame: number }>;
 };
 
 type RenderProps = {
@@ -458,6 +460,62 @@ function Overlay({
   );
 }
 
+function KaraokeCaption({
+  scene,
+  frame,
+  accentColor,
+}: {
+  scene: RenderScene;
+  frame: number;
+  accentColor: string;
+}) {
+  const words = scene.captionWords || [];
+  if (!words.length) return React.createElement(React.Fragment, null, scene.caption);
+
+  let activeIndex = words.findIndex((word) => frame >= word.startFrame && frame < word.endFrame);
+  if (activeIndex < 0) {
+    // Entre palavras (pausa): mantém destacada a última já falada.
+    activeIndex = words.reduce(
+      (last, word, index) => (frame >= word.endFrame ? index : last),
+      -1,
+    );
+  }
+  // Legenda longa: janela deslizante em volta da palavra atual, sem estourar a tela.
+  const windowSize = 16;
+  const windowStart =
+    words.length <= windowSize
+      ? 0
+      : Math.max(0, Math.min(Math.max(0, activeIndex) - 5, words.length - windowSize));
+  const visible = words.slice(windowStart, windowStart + windowSize);
+
+  return React.createElement(
+    React.Fragment,
+    null,
+    ...visible.map((word, offset) => {
+      const index = windowStart + offset;
+      const isActive = index === activeIndex;
+      const isSpoken = index < activeIndex;
+      return React.createElement(
+        "span",
+        {
+          key: `${index}-${word.text}`,
+          style: {
+            display: "inline-block",
+            padding: "1px 7px",
+            margin: "2px 1px",
+            borderRadius: 9,
+            background: isActive ? accentColor : "transparent",
+            color: isActive ? "#05271B" : "#fff",
+            opacity: isActive || isSpoken ? 1 : 0.55,
+            transform: isActive ? "scale(1.06)" : "scale(1)",
+          },
+        },
+        word.text,
+      );
+    }),
+  );
+}
+
 function SceneCard({
   scene,
   brandName,
@@ -646,7 +704,7 @@ function SceneCard({
               fontWeight: profile === "premium" ? 700 : 800,
             },
           },
-          scene.caption,
+          React.createElement(KaraokeCaption, { scene, frame, accentColor }),
         )
       : null,
     React.createElement("div", {
@@ -716,6 +774,13 @@ function Root() {
       fps: 30,
       durationInFrames,
       defaultProps,
+      calculateMetadata: ({ props }: { props: RenderProps }) => {
+        const scenes = props?.scenes?.length ? props.scenes : defaultProps.scenes;
+        const lastEnd = Math.max(...scenes.map((scene) => scene.endFrame || 0), 1);
+        return {
+          durationInFrames: Math.min(90 * 30, Math.max(3 * 30, lastEnd)),
+        };
+      },
     });
   return React.createElement(
     React.Fragment,

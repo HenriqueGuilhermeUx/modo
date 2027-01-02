@@ -31,6 +31,7 @@ import {
   type VideoVoiceProvider,
   type VideoVoiceProviderName,
 } from "../providers/video-voice-provider.js";
+import { audioDurationSeconds, retimeScenesByAudio } from "../video-caption-timing.js";
 
 const { Pool: PgPool } = pg;
 
@@ -216,6 +217,26 @@ function normalizeScene(
     visualPrompt: scene.visualPrompt || scene.visual || null,
     stockQuery: scene.stockQuery || null,
     stockCredit: scene.stockCredit || null,
+    audioDurationSeconds:
+      typeof scene.audioDurationSeconds === "number" &&
+      Number.isFinite(scene.audioDurationSeconds) &&
+      scene.audioDurationSeconds > 0
+        ? scene.audioDurationSeconds
+        : null,
+    captionWords: Array.isArray(scene.captionWords)
+      ? scene.captionWords
+          .filter(
+            (word) =>
+              word &&
+              typeof word.text === "string" &&
+              word.text.trim() &&
+              Number.isInteger(word.startFrame) &&
+              Number.isInteger(word.endFrame) &&
+              word.startFrame >= 0 &&
+              word.endFrame > word.startFrame,
+          )
+          .slice(0, 220)
+      : undefined,
   };
 }
 
@@ -707,6 +728,8 @@ export class VideoService {
       transition:
         input.patch.transition ??
         (assetChanged ? transitionForIndex(current.index, nextRevision) : current.transition),
+      // Legenda nova = narração nova: palavras sincronizadas antigas não valem.
+      ...(captionChanged ? { captionWords: undefined, audioDurationSeconds: null } : {}),
     };
 
     if (captionChanged && row.voiceover) {
@@ -1411,9 +1434,11 @@ export class VideoService {
   ): Promise<{ row: VideoRow; scenes: RenderScene[] }> {
     const prepared = await this.prepareVisualScenes(row, brandName);
     const scenes: RenderScene[] = [];
+    const audioSecondsByScene: Array<number | null> = [];
 
     for (const scene of prepared.scenes) {
       let audioUrl: string | null = null;
+      let audioSeconds: number | null = null;
       if (prepared.row.voiceover) {
         if (!this.voiceProvider) throw new Error("Provider de narração indisponível.");
         const cached = await this.latestSceneAsset(
@@ -1424,6 +1449,7 @@ export class VideoService {
         );
         if (cached) {
           audioUrl = `data:${cached.mimeType};base64,${cached.data.toString("base64")}`;
+          audioSeconds = audioDurationSeconds(cached.data, cached.mimeType);
         } else {
           const targetDurationSeconds = Math.max(1, (scene.endFrame - scene.startFrame) / 30);
           const audio = await this.voiceProvider.synthesize({
@@ -1444,9 +1470,37 @@ export class VideoService {
             revision: 0,
           });
           audioUrl = `data:${audio.mimeType};base64,${audio.data.toString("base64")}`;
+          audioSeconds = audioDurationSeconds(audio.data, audio.mimeType);
         }
       }
+      audioSecondsByScene.push(audioSeconds);
       scenes.push({ ...scene, audioUrl });
+    }
+
+    // Timing guiado pela narração: cada cena dura o áudio dela (+ respiro) e a
+    // legenda vira palavra a palavra. Sem áudio medido em alguma cena, mantém
+    // o timing anterior (divisão igual, legenda inteira) — nunca quebra o render.
+    if (prepared.row.voiceover) {
+      const retimed = retimeScenesByAudio(scenes, audioSecondsByScene, { fps: 30 });
+      if (retimed) {
+        const retimedScenes = scenes.map((scene, index) => ({
+          ...scene,
+          startFrame: retimed.timings[index].startFrame,
+          endFrame: retimed.timings[index].endFrame,
+          audioDurationSeconds: retimed.timings[index].audioDurationSeconds,
+          captionWords: retimed.timings[index].captionWords,
+        }));
+        const persistedScenes: VideoScene[] = retimedScenes.map(
+          ({ audioUrl: _audioUrl, ...scene }) => scene,
+        );
+        const persistedRow = await this.persistPreparedScenes(
+          prepared.row,
+          persistedScenes,
+          null,
+          null,
+        );
+        return { row: persistedRow, scenes: retimedScenes };
+      }
     }
 
     return { row: prepared.row, scenes };

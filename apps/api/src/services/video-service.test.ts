@@ -229,6 +229,64 @@ describe("MODO Video", () => {
     );
   });
 
+  it("retima as cenas pela duração real da narração e sincroniza a legenda palavra a palavra", async () => {
+    // MP3 sintético válido (MPEG1 Layer III 128 kbps/44,1 kHz): mais texto = mais frames.
+    const syntheticMp3 = (frames: number) => {
+      const frameLength = Math.floor((144 * 128_000) / 44_100);
+      const data = Buffer.alloc(frameLength * frames);
+      for (let index = 0; index < frames; index += 1) {
+        const offset = index * frameLength;
+        data[offset] = 0xff;
+        data[offset + 1] = 0xfb;
+        data[offset + 2] = 0x90;
+      }
+      return data;
+    };
+    const synthesize = vi.fn(async ({ text }: { text: string }) => ({
+      provider: "openai" as const,
+      mimeType: "audio/mpeg" as const,
+      data: syntheticMp3(Math.max(40, text.length * 4)),
+    }));
+    const service = new VideoService({ voiceProvider: { name: "openai", synthesize } });
+    const project = await service.createProject({
+      organizationId: "organization-one",
+      content: contentRequest(),
+      durationSeconds: 30,
+      captions: true,
+      voiceover: true,
+    });
+    // Antes do render: divisão igual (900 frames / 5 cenas).
+    expect(project.scenes.map((scene) => scene.endFrame - scene.startFrame)).toEqual([
+      180, 180, 180, 180, 180,
+    ]);
+
+    const row = (service as any).memory.get(project.id);
+    const prepared = await (service as any).renderScenes(row, "MODO");
+    const durations = prepared.scenes.map(
+      (scene: any) => scene.endFrame - scene.startFrame,
+    ) as number[];
+    // Depois: cada cena dura a narração dela — não é mais divisão igual.
+    expect(new Set(durations).size).toBeGreaterThan(1);
+    for (const scene of prepared.scenes) {
+      expect(scene.audioDurationSeconds).toBeGreaterThan(0);
+      expect(scene.captionWords.length).toBe(scene.caption.split(" ").length);
+      expect(scene.captionWords[0].startFrame).toBeGreaterThanOrEqual(0);
+      expect(scene.captionWords.at(-1).endFrame).toBeLessThanOrEqual(
+        scene.endFrame - scene.startFrame,
+      );
+    }
+    // Cenas contíguas e retiming persistido no projeto (aprovação vê o mesmo timing).
+    expect(prepared.scenes[0].startFrame).toBe(0);
+    for (let index = 1; index < prepared.scenes.length; index += 1) {
+      expect(prepared.scenes[index].startFrame).toBe(prepared.scenes[index - 1].endFrame);
+    }
+    const persisted = await service.getForOrganization(project.id, "organization-one");
+    expect(persisted?.scenes.map((scene) => scene.endFrame)).toEqual(
+      prepared.scenes.map((scene: any) => scene.endFrame),
+    );
+    expect(persisted?.scenes[0].captionWords?.length).toBeGreaterThan(0);
+  });
+
   it("ao editar a locução, invalida somente o áudio daquela cena", async () => {
     const synthesize = vi.fn(async ({ text }: { text: string }) => ({
       provider: "openai" as const,

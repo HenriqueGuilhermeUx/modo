@@ -159,6 +159,8 @@ export const PlanEntitlementSchema = z.object({
 export type PlanEntitlement = z.infer<typeof PlanEntitlementSchema>;
 
 export const planEntitlements: Record<PlanSlug, PlanEntitlement> = {
+  // Trial: 7 dias, 3 créditos, incluindo 1 Reel (o Reel consome 1 dos 3
+  // créditos — o teto total do teste não muda).
   trial: {
     priceCents: 0,
     monthlyCredits: 3,
@@ -166,7 +168,7 @@ export const planEntitlements: Record<PlanSlug, PlanEntitlement> = {
     maxChannels: 1,
     maxUsers: 1,
     maxCarouselsPerMonth: 1,
-    maxShortVideoScriptsPerMonth: 0,
+    maxShortVideoScriptsPerMonth: 1,
     avatarVideosPerMonth: 0,
     includedRevisionCycles: 1,
     scheduling: false,

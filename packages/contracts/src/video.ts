@@ -195,7 +195,9 @@ export const VideoProjectCreateSchema = z.object({
   contentRequestId: z.string().uuid(),
   durationSeconds: VideoDurationSecondsSchema.default(30),
   captions: z.boolean().default(true),
-  voiceover: z.boolean().default(false),
+  // Narração PT-BR ligada por padrão: é o formato completo do Reel.
+  // Quem não quiser voz desliga no toggle da tela de vídeo.
+  voiceover: z.boolean().default(true),
 });
 export type VideoProjectCreate = z.infer<typeof VideoProjectCreateSchema>;
 

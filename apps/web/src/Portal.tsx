@@ -140,7 +140,7 @@ export default function Portal() {
           </p>
           <div className="portal-benefits">
             <span>7 dias grátis, sem cartão</span>
-            <span>3 créditos gratuitos no teste</span>
+            <span>3 créditos gratuitos no teste, incluindo 1 Reel</span>
             <span>1 marca no trial</span>
             <span>Sem publicação automática: você baixa e publica</span>
           </div>

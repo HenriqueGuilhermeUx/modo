@@ -39,6 +39,44 @@ describe("BillingService", () => {
     expect(duration).toBe(7 * 24 * 60 * 60 * 1000);
   });
 
+  it("inclui 1 Reel no trial sem aumentar o teto de créditos do teste", async () => {
+    const service = new BillingService();
+    await service.initialize();
+    await service.createOrUpdateDemoSubscription("account_trial_reel", "trial");
+
+    // O Reel do trial consome 1 dos 3 créditos.
+    const afterReel = await service.consume("account_trial_reel", {
+      contentType: "short_video_script",
+      referenceId: "trial_reel_1",
+    });
+    expect(afterReel.creditsRemaining).toBe(2);
+    expect(afterReel.usageByType.short_video_script).toBe(1);
+
+    // Segundo Reel no trial: bloqueado pela cota, mesmo com crédito sobrando.
+    await expect(
+      service.consume("account_trial_reel", {
+        contentType: "short_video_script",
+        referenceId: "trial_reel_2",
+      }),
+    ).rejects.toMatchObject({ code: "VIDEO_SCRIPT_LIMIT_REACHED" });
+
+    // Teto total continua 3 créditos: restam 2 peças e depois bloqueia.
+    await service.consume("account_trial_reel", {
+      contentType: "static_post",
+      referenceId: "trial_post_1",
+    });
+    await service.consume("account_trial_reel", {
+      contentType: "static_post",
+      referenceId: "trial_post_2",
+    });
+    await expect(
+      service.consume("account_trial_reel", {
+        contentType: "static_post",
+        referenceId: "trial_post_3",
+      }),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
+  });
+
   it("opens a paid cycle only once for the same Woovi payment", async () => {
     const service = new BillingService();
     await service.initialize();

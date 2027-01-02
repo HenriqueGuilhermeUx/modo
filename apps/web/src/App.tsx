@@ -540,7 +540,7 @@ export default function App() {
             </p>
             <div className="fishing-trial-badges">
               <span>7 dias grátis</span>
-              <span>3 créditos gratuitos</span>
+              <span>3 créditos gratuitos, incluindo 1 Reel</span>
               <span>1 marca</span>
               <span>Sem cartão</span>
               <span>Sem marca-d’água</span>
@@ -557,7 +557,7 @@ export default function App() {
             </div>
             <div>
               <span>Criação</span>
-              <p>Receber as suas primeiras peças prontas</p>
+              <p>Receber as suas primeiras peças prontas, incluindo 1 Reel com narração</p>
             </div>
             <div>
               <span>Revisão</span>
@@ -652,7 +652,7 @@ export default function App() {
             </details>
             <details>
               <summary>O teste exige cartão?</summary>
-              <p>Não. São 7 dias de teste, com 3 créditos gratuitos e 1 marca, sem cartão, para ver o resultado com a sua marca.</p>
+              <p>Não. São 7 dias de teste, com 3 créditos gratuitos (incluindo 1 Reel com narração) e 1 marca, sem cartão, para ver o resultado com a sua marca.</p>
             </details>
             <details>
               <summary>Posso cancelar quando quiser?</summary>
@@ -666,7 +666,7 @@ export default function App() {
             <div>
               <div className="section-kicker light">COMECE PELA SUA MARCA</div>
               <h2>Sua próxima semana de posts pode estar pronta hoje.</h2>
-              <p>Analise sua marca grátis ou teste a MODO por 7 dias, com 3 créditos gratuitos e sem cartão.</p>
+              <p>Analise sua marca grátis ou teste a MODO por 7 dias, com 3 créditos gratuitos (incluindo 1 Reel) e sem cartão.</p>
             </div>
             <a className="button button-green" href="/app">
               Testar grátis por 7 dias

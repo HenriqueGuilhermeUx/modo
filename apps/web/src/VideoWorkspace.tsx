@@ -96,7 +96,7 @@ export default function VideoWorkspace() {
   const [project, setProject] = useState<VideoProject | null>(null);
   const [duration, setDuration] = useState<VideoDurationSeconds>(30);
   const [captions, setCaptions] = useState(true);
-  const [voiceover, setVoiceover] = useState(false);
+  const [voiceover, setVoiceover] = useState(true);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [workingScene, setWorkingScene] = useState<number | null>(null);
@@ -515,8 +515,8 @@ export default function VideoWorkspace() {
               <span>
                 <strong>Narração PT-BR</strong>
                 <small>
-                  Gera voz por IA para cada cena, sincronizada com a legenda e a duração daquela
-                  cena.
+                  Ligada por padrão: voz por IA em cada cena, com legenda palavra a palavra no
+                  ritmo da narração. Desligue se quiser só legenda e trilha.
                 </small>
               </span>
             </label>

@@ -401,7 +401,7 @@ export function TermsOfUsePage() {
       <section>
         <h2>3. Teste gratuito</h2>
         <p>
-          O teste dura 7 dias, inclui 3 créditos gratuitos e 1 marca, e não exige cartão. Se você
+          O teste dura 7 dias, inclui 3 créditos gratuitos (incluindo 1 Reel) e 1 marca, e não exige cartão. Se você
           decidir não continuar, basta não ativar um plano pago: o teste termina sem cobrança.
         </p>
       </section>
